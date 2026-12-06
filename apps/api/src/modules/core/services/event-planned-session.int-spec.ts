@@ -72,7 +72,7 @@ describe('an activity read on its own (PostgreSQL)', () => {
   it('carries the training it was linked to, with its workout', async () => {
     await prisma.eventTraining.update({
       where: { eventId: TRAINING_EVENT_ID },
-      data: { goalDuration: 3600 },
+      data: { goalDuration: 3600, tags: ['Recovery'] },
     });
 
     const run = await events.getEventById(athlete, RUN_EVENT_ID);
@@ -82,6 +82,7 @@ describe('an activity read on its own (PostgreSQL)', () => {
         type: EVENT_TYPE.TRAINING,
         eventId: TRAINING_EVENT_ID,
         goalDuration: 3600,
+        tags: ['Recovery'],
         goalDistance: null,
       },
     });

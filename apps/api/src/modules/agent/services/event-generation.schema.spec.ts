@@ -15,6 +15,20 @@ const session = {
 };
 
 describe('generated training session dates', () => {
+  it('retains the objectives proposed alongside a generated session', () => {
+    expect(
+      generatedTrainingSessionSchema.parse({
+        ...session,
+        tags: ['Recovery', 'Cadence'],
+      }),
+    ).toHaveProperty('tags', ['Recovery', 'Cadence']);
+    expect(
+      generatedTrainingSessionSchema.safeParse({
+        ...session,
+        tags: ['Unknown'],
+      }).success,
+    ).toBe(false);
+  });
   it('accepts valid session content without asking the model for dates', () => {
     expect(trainingEventSchema.safeParse(session).success).toBe(false);
     expect(generatedTrainingSessionSchema.safeParse(session).success).toBe(

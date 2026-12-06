@@ -34,6 +34,7 @@ import { isStrengthSport } from '../strength/strength-sports';
 import { Button } from '../ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { WorkoutGraph, WorkoutSummary } from '../workout';
+import { TrainingTags } from '../workout/training-tags';
 import {
   activityLinkCandidates,
   isSameLocalDay,
@@ -93,7 +94,13 @@ export function TrainingCompetitionDetails({ event }: P) {
   return (
     <>
       <div className="space-y-4">
-        {isTraining && <WorkoutZwoDownload event={event} />}
+        {isTraining && (
+          <>
+            {' '}
+            <WorkoutZwoDownload event={event} />
+            <TrainingTags tags={event.tags} />
+          </>
+        )}
         {canPlay(steps) && (
           <Button
             asChild

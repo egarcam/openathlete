@@ -8,6 +8,7 @@ import {
   type Event,
   type QuestionnaireEvent,
   SPORT_TYPE,
+  trainingTagsSchema,
 } from '@openathlete/shared';
 
 /** The events this dialog writes: questionnaires are placed apart */
@@ -56,6 +57,7 @@ export const trainingEventFormSchema = baseEventFormSchema.extend({
     required_error: m.required(),
   }),
   description: z.string(),
+  tags: trainingTagsSchema.optional(),
   goalDistance: z.number().optional().nullable(),
   goalDuration: z.number().optional().nullable(),
   goalElevationGain: z.number().optional().nullable(),

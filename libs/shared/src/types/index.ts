@@ -7,3 +7,5 @@ export * from './accent-themes';
 export * from './subscription.types';
 export * from './support-campaign';
 export * from './workout-normalized';
+
+export * from './training-tags';

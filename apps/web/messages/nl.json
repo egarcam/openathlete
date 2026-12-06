@@ -3520,5 +3520,22 @@
   "workout_zwo_free_ride": "Blokken zonder vermogensdoel worden vrij fietsen, zonder automatische weerstandsregeling.",
   "workout_zwo_ftp_missing": "Voeg je fiets-FTP toe bij Meetwaarden om doelen in watt te exporteren.",
   "workout_zwo_limit": "De export is beperkt tot 600 uitgewerkte blokken en zes uur.",
-  "workout_zwo_unsupported": "Deze training bevat niet-ondersteunde doelen of tijden. Gebruik fietsblokken op tijd met vermogen, cadans of RPE."
+  "workout_zwo_unsupported": "Deze training bevat niet-ondersteunde doelen of tijden. Gebruik fietsblokken op tijd met vermogen, cadans of RPE.",
+  "training_tags_title": "Trainingsdoelen",
+  "training_tag_recovery": "Herstel",
+  "training_tag_endurance": "Uithoudingsvermogen",
+  "training_tag_tempo": "Tempo",
+  "training_tag_sweet_spot": "Sweetspot",
+  "training_tag_threshold": "Drempel",
+  "training_tag_vo2_max": "VO₂max",
+  "training_tag_anaerobic": "Anaeroob",
+  "training_tag_sprint": "Sprint",
+  "training_tag_strength": "Kracht",
+  "training_tag_cadence": "Cadans",
+  "training_tag_climbing": "Klimmen",
+  "training_tag_warmup": "Warming-up",
+  "training_tag_cooldown": "Cooling-down",
+  "training_tag_mobility": "Mobiliteit",
+  "training_tag_technique": "Techniek",
+  "training_tag_mental_health": "Mentaal welzijn"
 }

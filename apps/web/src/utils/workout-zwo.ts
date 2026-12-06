@@ -235,7 +235,10 @@ export function workoutZwo(event: Event, options: ZwoOptions = {}) {
   };
   const xmlSteps = steps(event.workout!.steps);
   if (!xmlSteps.length) return unsupported();
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<workout_file><author>OpenAthlete</author><name>${escapeXML(event.name)}</name><description>${escapeXML(event.description ?? '')}</description><sportType>bike</sportType><tags/><workout>${xmlSteps.join('')}</workout></workout_file>`;
+  const tags = [...new Set(event.tags ?? [])]
+    .map((name) => `<tag name="${escapeXML(name)}"/>`)
+    .join('');
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<workout_file><author>OpenAthlete</author><name>${escapeXML(event.name)}</name><description>${escapeXML(event.description ?? '')}</description><sportType>bike</sportType><tags>${tags}</tags><workout>${xmlSteps.join('')}</workout></workout_file>`;
   return { xml, durationSeconds, hasRanges, hasRpe, hasFreeRide };
 }
 

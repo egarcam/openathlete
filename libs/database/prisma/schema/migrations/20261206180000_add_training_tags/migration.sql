@@ -1,0 +1,1 @@
+ALTER TABLE "event_training" ADD COLUMN "tags" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[];

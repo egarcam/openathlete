@@ -3520,5 +3520,22 @@
   "workout_zwo_free_ride": "Blocks without power targets become free ride, without automatic resistance control.",
   "workout_zwo_ftp_missing": "Add your cycling FTP in Metrics to export targets expressed in watts.",
   "workout_zwo_limit": "Export is limited to 600 expanded blocks and six hours.",
-  "workout_zwo_unsupported": "This workout contains unsupported targets or durations. Use timed cycling blocks with power, cadence or RPE targets."
+  "workout_zwo_unsupported": "This workout contains unsupported targets or durations. Use timed cycling blocks with power, cadence or RPE targets.",
+  "training_tags_title": "Session objectives",
+  "training_tag_recovery": "Recovery",
+  "training_tag_endurance": "Endurance",
+  "training_tag_tempo": "Tempo",
+  "training_tag_sweet_spot": "Sweet spot",
+  "training_tag_threshold": "Threshold",
+  "training_tag_vo2_max": "VO₂ max",
+  "training_tag_anaerobic": "Anaerobic",
+  "training_tag_sprint": "Sprint",
+  "training_tag_strength": "Strength",
+  "training_tag_cadence": "Cadence",
+  "training_tag_climbing": "Climbing",
+  "training_tag_warmup": "Warm-up",
+  "training_tag_cooldown": "Cool-down",
+  "training_tag_mobility": "Mobility",
+  "training_tag_technique": "Technique",
+  "training_tag_mental_health": "Mental wellbeing"
 }

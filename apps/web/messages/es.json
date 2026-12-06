@@ -3520,5 +3520,22 @@
   "workout_zwo_free_ride": "Los bloques sin potencia se exportan como pedaleo libre, sin control automático de resistencia.",
   "workout_zwo_ftp_missing": "Añade tu FTP de ciclismo en Métricas para exportar objetivos expresados en vatios.",
   "workout_zwo_limit": "La exportación admite hasta 600 bloques expandidos y seis horas.",
-  "workout_zwo_unsupported": "Este entrenamiento contiene objetivos o duraciones no compatibles. Usa bloques de ciclismo por tiempo con potencia, cadencia o RPE."
+  "workout_zwo_unsupported": "Este entrenamiento contiene objetivos o duraciones no compatibles. Usa bloques de ciclismo por tiempo con potencia, cadencia o RPE.",
+  "training_tags_title": "Objetivos de la sesión",
+  "training_tag_recovery": "Recuperación",
+  "training_tag_endurance": "Resistencia",
+  "training_tag_tempo": "Tempo",
+  "training_tag_sweet_spot": "Sweet spot",
+  "training_tag_threshold": "Umbral",
+  "training_tag_vo2_max": "VO₂ máx.",
+  "training_tag_anaerobic": "Anaeróbico",
+  "training_tag_sprint": "Sprint",
+  "training_tag_strength": "Fuerza",
+  "training_tag_cadence": "Cadencia",
+  "training_tag_climbing": "Escalada",
+  "training_tag_warmup": "Calentamiento",
+  "training_tag_cooldown": "Enfriamiento",
+  "training_tag_mobility": "Movilidad",
+  "training_tag_technique": "Técnica",
+  "training_tag_mental_health": "Bienestar mental"
 }
