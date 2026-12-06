@@ -45,6 +45,7 @@ export function getFormDefaultValues(
         goalDuration: props.event.goalDuration ?? null,
         goalElevationGain: props.event.goalElevationGain ?? null,
         goalRpe: props.event.goalRpe ?? null,
+        tags: props.event.tags ?? [],
       } as EventFormValues;
     }
 
@@ -93,6 +94,7 @@ export function getFormDefaultValues(
         goalDuration: prefilled.goalDuration ?? null,
         goalElevationGain: prefilled.goalElevationGain ?? null,
         goalRpe: prefilled.goalRpe ?? null,
+        tags: prefilled.tags ?? [],
       } as EventFormValues;
     }
 

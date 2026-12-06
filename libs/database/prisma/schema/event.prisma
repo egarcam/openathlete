@@ -97,6 +97,9 @@ model EventTraining {
   /// Estimated training load (TRIMP) for this session (optional)
   estimatedLoad     Float?    @map("estimated_load")
 
+  /// Main session objectives, using the shared training-tag vocabulary
+  tags String[] @default([])
+
   // relationships
   event             Event          @relation(fields: [eventId], references: [eventId])
   eventId           Int            @unique @map("event_id")

@@ -40,6 +40,7 @@ export function useCurrentEventData(
     if (eventType === EVENT_TYPE.TRAINING) {
       return {
         type: EVENT_TYPE.TRAINING,
+        tags: (formValues as { tags?: string[] }).tags ?? [],
         name: formValues.name || '',
         description: formValues.description || '',
         startDate: formValues.startDate || new Date(),

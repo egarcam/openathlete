@@ -80,6 +80,12 @@ REPEAT BLOCKS:
   They CANNOT be REPEAT steps with a repeatBlock.
 
 ${WORKOUT_DURATIONS_INSTRUCTIONS}
+
+SESSION OBJECTIVES:
+- Return tags with one to four main objectives from the schema vocabulary (or [] if unknown).
+- Classify the entire session, not each block. A recovery session with warm-up/cool-down is Recovery only.
+- Preserve a coach's existing tags unless their request changes the session objective.
+- Tags describe intended training focus, not a measured or guaranteed physiological effect.
 - When modifying: keep the current goalDuration unless the request changes the session's length or states a new total
 
 WORKOUT TARGETS:

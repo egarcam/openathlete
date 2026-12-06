@@ -520,6 +520,7 @@ export class EventService {
       where: { relatedActivityId: eventActivityId },
       select: {
         eventId: true,
+        tags: true,
         goalDuration: true,
         goalDistance: true,
         event: { select: { name: true } },

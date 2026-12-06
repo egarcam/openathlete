@@ -38,6 +38,21 @@ const parse = (xml: string) =>
   new DOMParser().parseFromString(xml, 'application/xml');
 
 describe('planned workout ZWO', () => {
+  it('exports all saved objectives once, escaping tag attributes', () => {
+    const doc = parse(
+      workoutZwo(
+        event(undefined, {
+          tags: ['Recovery', 'Endurance', 'Recovery', 'A & "B"'],
+        }),
+      ).xml,
+    );
+    expect(
+      [...doc.querySelectorAll('tags > tag')].map((tag) =>
+        tag.getAttribute('name'),
+      ),
+    ).toEqual(['Recovery', 'Endurance', 'A & "B"']);
+    expect(doc.querySelector('parsererror')).toBeNull();
+  });
   it('allows at least 15 seconds and extends long messages automatically', () => {
     const duration = (notes: string | null) =>
       Number(

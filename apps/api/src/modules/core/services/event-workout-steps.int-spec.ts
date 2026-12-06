@@ -19,6 +19,7 @@ import {
 } from 'src/modules/auth/services/account-deletion.fixture';
 import { PrismaService } from 'src/modules/prisma/services/prisma.service';
 
+import { SOURCE_INCLUDE, copyOf } from './event-copy';
 import { EventService } from './event.service';
 
 // An ESM package Jest cannot load, pulled in by the FIT import; unused here
@@ -161,6 +162,40 @@ describe('replacing the steps of a workout (PostgreSQL)', () => {
       `TRUNCATE ${tables.map((t) => `"${t.table_name}"`).join(', ')} RESTART IDENTITY CASCADE`,
     );
     for (const sql of accountFixtureSql) await prisma.$executeRawUnsafe(sql);
+  });
+
+  it('stores objectives, preserves them on unrelated edits and clears them explicitly', async () => {
+    await events.updateEvent(athlete, EVENT_ID, {
+      type: EVENT_TYPE.TRAINING,
+      tags: ['Endurance', 'Cadence'],
+    });
+    await events.updateEvent(athlete, EVENT_ID, {
+      type: EVENT_TYPE.TRAINING,
+      name: 'Renamed',
+    });
+    const read = await events.getEventById(athlete, EVENT_ID);
+    expect(read).toHaveProperty('tags', ['Endurance', 'Cadence']);
+    const training = await prisma.eventTraining.findUniqueOrThrow({
+      where: { eventId: EVENT_ID },
+    });
+    expect(training.tags).toEqual(['Endurance', 'Cadence']);
+    const source = await prisma.event.findUniqueOrThrow({
+      where: { eventId: EVENT_ID },
+      include: SOURCE_INCLUDE,
+    });
+    const copy = await prisma.event.create({
+      data: copyOf(source, 7, athlete.userId),
+      include: { training: true },
+    });
+    expect(copy.training?.tags).toEqual(['Endurance', 'Cadence']);
+    await events.updateEvent(athlete, EVENT_ID, {
+      type: EVENT_TYPE.TRAINING,
+      tags: [],
+    });
+    expect(await events.getEventById(athlete, EVENT_ID)).toHaveProperty(
+      'tags',
+      [],
+    );
   });
 
   it('creates no session when its workout is refused', async () => {
