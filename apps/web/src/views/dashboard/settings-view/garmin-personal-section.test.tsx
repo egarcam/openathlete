@@ -12,6 +12,9 @@ import { GarminPersonalSection } from './garmin-personal-section';
 const state = vi.hoisted(() => ({ userId: 1 }));
 const api = vi.hoisted(() => ({
   status: vi.fn(),
+  importHistory: vi.fn(),
+  resumeImport: vi.fn(),
+  cancelImport: vi.fn(),
   connect: vi.fn(),
   preferences: vi.fn(),
   disconnect: vi.fn(),
@@ -77,6 +80,7 @@ describe('Garmin Personal settings', () => {
     vi.resetAllMocks();
     state.userId = 1;
     api.status.mockResolvedValue(disconnected);
+    api.importHistory.mockResolvedValue({ tasks: [], hasMore: false });
     cache = new QueryClient({
       defaultOptions: {
         queries: { retry: false },

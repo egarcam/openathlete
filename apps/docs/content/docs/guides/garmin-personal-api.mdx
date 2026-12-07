@@ -183,3 +183,49 @@ Dates use `YYYY-MM-DD`; unknown fields are rejected. The shared DTOs define the
 status and result contracts. Garmin's [official OpenAPI reference](https://developer.garmin.com/gc-developer-program/personal/swagger-docs/)
 and [reference Python client](https://github.com/garmin/connect-personal-api-python)
 describe the HTTPS key exchange, paginated activity search and zipped FIT download.
+
+## Durable activity imports and incidents
+
+New activity pulls persist their requested range, consecutive 28-day windows and
+per-activity outcomes in PostgreSQL before delivery to BullMQ. Completed windows
+are checkpoints: retries query only unfinished windows. Activity receipts and a
+unique outcome per import/activity prevent duplicate activities and inflated
+processed counts when a page is replayed. A crash between saving an activity and
+recording its outcome may classify that activity as existing on recovery.
+
+The Connections screen shows the 25 most recent activity imports, window progress,
+status, next attempt in the user's timezone, and up to 100 incidents per import.
+Full retained history is included in the account export. Imports made before this
+feature are not retroactively reconstructed. Daily wellness tasks keep their
+separate existing status section.
+
+Cancel stops an activity import without deleting the key or its imported data.
+Resume keeps completed windows and retries unfinished work and eligible incidents.
+Both actions are restricted to the athlete who owns the connection; coaching access
+alone does not grant access. Disconnect/replacing a key cancels active imports.
+
+Rate limits respect the shared provider gate and `Retry-After`. Other transient
+failures use at most three queue attempts with exponential backoff. A one-minute
+recovery scan can redeliver abandoned tasks after their reservation expires, with
+at most three deliveries per recovery cycle. Exhausted work remains visible for
+an explicit resume. Reading status/history cannot erase its progress. Cancellation,
+permissions, unavailable activities and unsupported formats are not blindly retried.
+A completion with incidents also shows a dashboard notice while the application
+is open; provider cooldowns do not trigger action-required notices.
+
+Decoded FIT files rejected by the existing data validation are quarantined with a
+provider reference, SHA-256 fingerprint, validation rule version and safe reason.
+Another import using the same rule does not download that recording again.
+A compatible validation fix must bump `PERSONAL_IMPORT_RULE_VERSION` before an
+explicit resume can reconsider it. This feature does not rewrite inconsistent
+recording times, invent valid samples, or make those files eligible for records.
+Reconstruction of summaries from complete timer events remains a separate change.
+Malformed downloads remain eligible for bounded retries. Raw FIT files, raw provider
+responses, exception messages and credentials are not stored in the incident log.
+
+Deploy the additive database migration before API/web. The new tables cascade
+when their athlete's connection/account is deleted; ordinary disconnection keeps
+the import history. The API adds authenticated `GET /provider/garmin-personal/imports`,
+`POST /provider/garmin-personal/imports/:id/resume` and
+`POST /provider/garmin-personal/imports/:id/cancel` endpoints. Cancellation remains
+available even when the administrator disables the integration.

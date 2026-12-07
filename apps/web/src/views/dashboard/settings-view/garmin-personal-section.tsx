@@ -22,6 +22,7 @@ import {
   garminPersonalSyncSchema,
 } from '@openathlete/shared';
 
+import { GarminPersonalImports } from './garmin-personal-imports';
 import { SettingsPanel, SettingsSection } from './settings-section';
 
 function statusLabel(status: GarminPersonalStatus['status']) {
@@ -120,6 +121,9 @@ function PersonalConnection({ userId }: { userId: number }) {
     mutationFn: GarminPersonalAPI.sync,
     onSuccess: () => {
       status.restartPolling();
+      void cache.invalidateQueries({
+        queryKey: garminPersonalKeys.imports(userId),
+      });
       void cache.invalidateQueries({ queryKey: key });
     },
     onError: importFailed,
@@ -410,6 +414,10 @@ function PersonalConnection({ userId }: { userId: number }) {
             )}
           </>
         )}
+        <GarminPersonalImports
+          userId={userId}
+          connected={value?.connected === true}
+        />
       </SettingsPanel>
     </SettingsSection>
   );

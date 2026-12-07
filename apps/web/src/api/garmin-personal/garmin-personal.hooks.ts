@@ -25,7 +25,7 @@ export function personalPollingInterval(
   return queuedForMs < 15000 ? 3000 : 15000;
 }
 
-export function useGarminPersonalStatus(userId: number) {
+export function useGarminPersonalStatus(userId: number, observeIdle = false) {
   const queuedAt = useRef<number | null>(null);
   const query = useQuery({
     queryKey: garminPersonalKeys.status(userId),
@@ -34,10 +34,12 @@ export function useGarminPersonalStatus(userId: number) {
       const status = query.state.data?.status;
       if (status !== 'queued') queuedAt.current = null;
       else queuedAt.current ??= Date.now();
-      return personalPollingInterval(
-        status,
-        queuedAt.current === null ? 0 : Date.now() - queuedAt.current,
-        query.state.data?.activeUntil,
+      return (
+        personalPollingInterval(
+          status,
+          queuedAt.current === null ? 0 : Date.now() - queuedAt.current,
+          query.state.data?.activeUntil,
+        ) || (observeIdle ? 60000 : false)
       );
     },
   });

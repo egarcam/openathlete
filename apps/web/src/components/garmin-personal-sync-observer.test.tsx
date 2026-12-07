@@ -6,12 +6,17 @@ import { trainingLoadKeys } from '@/api/training-load/training-load.keys';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act } from 'react';
 import { type Root, createRoot } from 'react-dom/client';
+import { toast } from 'sonner';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { GarminPersonalMetricsStatus } from '@openathlete/shared';
 
 import { GarminPersonalSyncObserver } from './garmin-personal-sync-observer';
 
+vi.mock('sonner', () => ({ toast: { warning: vi.fn() } }));
+vi.mock('@/paraglide/messages', () => ({
+  m: new Proxy({}, { get: (_, key) => () => String(key) }),
+}));
 const state = vi.hoisted(() => ({ enabled: true }));
 vi.mock('@/api/user', () => ({
   useGetMeQuery: () => ({ data: { userId: 1, roles: ['ATHLETE'] } }),
@@ -129,5 +134,40 @@ describe('Garmin import observer outside Settings', () => {
     await render();
     expect(GarminPersonalAPI.status).not.toHaveBeenCalled();
     expect(GarminPersonalAPI.metricsStatus).not.toHaveBeenCalled();
+  });
+  it('notifies once for a new activity import incident, but not for a provider cooldown', async () => {
+    await render();
+    const base = {
+      connected: true,
+      preferences: { metrics: true, activities: true, automatic: false },
+      lastSyncedAt: null,
+      result: null,
+    };
+    await act(async () => {
+      cache.setQueryData(garminPersonalKeys.status(1), {
+        ...base,
+        status: 'queued',
+        error: 'rate_limited',
+      });
+    });
+    expect(toast.warning).not.toHaveBeenCalled();
+    await act(async () => {
+      cache.setQueryData(garminPersonalKeys.status(1), {
+        ...base,
+        status: 'partial',
+        error: null,
+        lastSyncedAt: '2026-12-07T01:00:00Z',
+      });
+    });
+    await vi.waitFor(() => expect(toast.warning).toHaveBeenCalledTimes(1));
+    await act(async () => {
+      cache.setQueryData(garminPersonalKeys.status(1), {
+        ...base,
+        status: 'partial',
+        error: null,
+        lastSyncedAt: '2026-12-07T01:00:00Z',
+      });
+    });
+    expect(toast.warning).toHaveBeenCalledTimes(1);
   });
 });
