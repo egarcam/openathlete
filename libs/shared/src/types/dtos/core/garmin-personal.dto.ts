@@ -27,23 +27,26 @@ export const connectGarminPersonalSchema = garminPersonalPreferencesSchema
       .regex(/^[^\s\r\n]+$/),
   })
   .strict();
-export const garminPersonalMetricsSyncSchema = z
-  .object({
-    startDate: date,
-    endDate: date,
-  })
-  .strict()
-  .refine(
-    ({ startDate, endDate }) => {
-      const days = (Date.parse(endDate) - Date.parse(startDate)) / 86400000;
-      return days >= 0 && days < 28;
-    },
-    { message: 'Choose up to 28 calendar days ending today or earlier' },
-  );
-// Wellness checks the last allowed date against the owner's timezone in the service.
-export const garminPersonalSyncSchema = garminPersonalMetricsSyncSchema.refine(
-  ({ endDate }) => endDate <= new Date().toISOString().slice(0, 10),
-  { message: 'Choose up to 28 calendar days ending today or earlier' },
+const personalDateRange = z.object({ startDate: date, endDate: date }).strict();
+export const garminPersonalMetricsSyncSchema = personalDateRange.refine(
+  ({ startDate, endDate }) => {
+    const days = (Date.parse(endDate) - Date.parse(startDate)) / 86400000;
+    return days >= 0 && days < 28;
+  },
+  { message: 'Choose up to 28 calendar days for wellness' },
+);
+// Wellness's last allowed date is checked in the owner's timezone by its service.
+// Activity history has a separate cap and is tiled into 28-day provider searches.
+export const garminPersonalSyncSchema = personalDateRange.refine(
+  ({ startDate, endDate }) => {
+    const days = (Date.parse(endDate) - Date.parse(startDate)) / 86400000;
+    return (
+      days >= 0 &&
+      days <= 365 &&
+      endDate <= new Date().toISOString().slice(0, 10)
+    );
+  },
+  { message: 'Choose up to 366 calendar days ending today or earlier' },
 );
 export type GarminPersonalPreferences = z.infer<
   typeof garminPersonalPreferencesSchema
@@ -134,4 +137,84 @@ export const garminPersonalMetricsStatusSchema = z.object({
 });
 export type GarminPersonalMetricsStatus = z.infer<
   typeof garminPersonalMetricsStatusSchema
+>;
+
+export const garminPersonalImportStateSchema = z.enum([
+  'queued',
+  'running',
+  'waiting',
+  'completed',
+  'partial',
+  'failed',
+  'cancelled',
+]);
+export const garminPersonalImportReasonSchema = z.enum([
+  'unavailable',
+  'rate_limited',
+  'key_required',
+  'access_denied',
+  'not_found',
+  'invalid_payload',
+  'application_fix',
+  'unsupported',
+  'matching_review',
+  'processing_pending',
+  'truncated',
+  'cancelled',
+]);
+export type GarminPersonalImportReason = z.infer<
+  typeof garminPersonalImportReasonSchema
+>;
+export const garminPersonalImportTaskSchema = z.object({
+  id: z.number().int().positive(),
+  provider: z.literal('GARMIN'),
+  canResume: z.boolean().optional(),
+  startDate: date,
+  endDate: date,
+  status: garminPersonalImportStateSchema,
+  attempts: z.number().int().nonnegative(),
+  nextRetryAt: z.string().datetime().nullable(),
+  error: garminPersonalImportReasonSchema.nullable(),
+  createdAt: z.string().datetime(),
+  result: garminPersonalResultSchema,
+  windows: z.array(
+    z.object({
+      startDate: date,
+      endDate: date,
+      status: z.enum(['queued', 'running', 'completed']),
+      attempts: z.number().int().nonnegative(),
+    }),
+  ),
+  incidentCount: z.number().int().nonnegative(),
+  incidents: z.array(
+    z.object({
+      id: z.number().int().positive(),
+      externalId: z.string(),
+      name: z.string(),
+      reason: garminPersonalImportReasonSchema,
+      stage: z.enum([
+        'download',
+        'parse',
+        'store',
+        'processing',
+        'matching',
+        'search',
+      ]),
+      retryable: z.boolean(),
+      attempts: z.number().int().nonnegative(),
+      fingerprint: z.string().nullable(),
+      ruleVersion: z.string(),
+      resolvedAt: z.string().datetime().nullable(),
+    }),
+  ),
+});
+export type GarminPersonalImportTask = z.infer<
+  typeof garminPersonalImportTaskSchema
+>;
+export const garminPersonalImportHistorySchema = z.object({
+  tasks: z.array(garminPersonalImportTaskSchema),
+  hasMore: z.boolean(),
+});
+export type GarminPersonalImportHistory = z.infer<
+  typeof garminPersonalImportHistorySchema
 >;

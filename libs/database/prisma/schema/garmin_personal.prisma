@@ -15,6 +15,7 @@ model GarminPersonalConnection {
   error                String?
   result               Json?
   lastSyncedAt         DateTime?            @map("last_synced_at")
+  importTasks          GarminPersonalImportTask[]
   items                GarminPersonalItem[]
   metricDays           GarminPersonalMetricDay[]
   createdAt            DateTime             @default(now()) @map("created_at")
@@ -61,4 +62,63 @@ model GarminPersonalItem {
   @@unique([connectionId, externalId])
   @@index([eventActivityId])
   @@map("garmin_personal_item")
+}
+
+/// Durable activity backfills. Queue payloads are delivery hints, not the progress ledger.
+model GarminPersonalImportTask {
+  id           Int                      @id @default(autoincrement())
+  connectionId Int                      @map("connection_id")
+  connection   GarminPersonalConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  version      Int
+  startDate    DateTime                 @db.Date @map("start_date")
+  endDate      DateTime                 @db.Date @map("end_date")
+  automatic    Boolean                  @default(false)
+  status       String                   @default("queued")
+  attempts     Int                      @default(0)
+  dispatches   Int                      @default(1)
+  error        String?
+  nextRetryAt  DateTime?                @map("next_retry_at")
+  windows      GarminPersonalImportWindow[]
+  entries      GarminPersonalImportEntry[]
+  createdAt    DateTime                 @default(now()) @map("created_at")
+  updatedAt    DateTime                 @updatedAt @map("updated_at")
+
+  @@index([connectionId, createdAt])
+  @@index([status, nextRetryAt])
+  @@map("garmin_personal_import_task")
+}
+
+model GarminPersonalImportWindow {
+  id        Int                      @id @default(autoincrement())
+  taskId    Int                      @map("task_id")
+  task      GarminPersonalImportTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  position  Int
+  startDate DateTime                 @db.Date @map("start_date")
+  endDate   DateTime                 @db.Date @map("end_date")
+  status    String                   @default("queued")
+  attempts  Int                      @default(0)
+
+  @@unique([taskId, position])
+  @@map("garmin_personal_import_window")
+}
+
+/// Sanitized, deduplicated outcomes. No credentials, raw responses or stack traces.
+model GarminPersonalImportEntry {
+  id          Int                      @id @default(autoincrement())
+  taskId      Int                      @map("task_id")
+  task        GarminPersonalImportTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  externalId  String                   @map("external_id")
+  name        String
+  outcome     String
+  reason      String?
+  stage       String
+  retryable   Boolean                  @default(false)
+  attempts    Int                      @default(1)
+  fingerprint String?
+  ruleVersion String                   @map("rule_version")
+  resolvedAt  DateTime?                @map("resolved_at")
+  updatedAt   DateTime                 @updatedAt @map("updated_at")
+
+  @@unique([taskId, externalId])
+  @@map("garmin_personal_import_entry")
 }

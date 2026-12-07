@@ -8,6 +8,8 @@ import {
   Get,
   HttpCode,
   Injectable,
+  Param,
+  ParseIntPipe,
   Patch,
   Post,
   ServiceUnavailableException,
@@ -131,6 +133,44 @@ export class GarminPersonalController {
   disconnect(@JwtUser() user: AuthUser) {
     return this.service.disconnect(user.userId);
   }
+  @Get('imports')
+  @RequiresGarminPersonal()
+  @ApiOperation({
+    summary:
+      'List your recent durable activity imports and sanitized incidents',
+  })
+  importHistory(@JwtUser() user: AuthUser) {
+    return this.service.importHistory(user.userId);
+  }
+
+  @Post('imports/:id/resume')
+  @RequiresGarminPersonal()
+  @HttpCode(202)
+  @Throttle(RATE_LIMITS.providerSync)
+  @ApiOperation({
+    summary:
+      'Resume unfinished windows and eligible incidents without duplicating activities',
+  })
+  resumeImport(
+    @JwtUser() user: AuthUser,
+    @Param('id', ParseIntPipe) id: number,
+  ) {
+    return this.service.resumeImport(user.userId, id);
+  }
+
+  @Post('imports/:id/cancel')
+  @HttpCode(200)
+  @ApiOperation({
+    summary:
+      'Cancel an activity import, retaining credentials and imported activities',
+  })
+  cancelImport(
+    @JwtUser() user: AuthUser,
+    @Param('id', ParseIntPipe) id: number,
+  ) {
+    return this.service.cancelImport(user.userId, id);
+  }
+
   @Post('sync')
   @RequiresGarminPersonal()
   @HttpCode(202)
@@ -146,7 +186,7 @@ export class GarminPersonalController {
   @ApiResponse({ status: 429, description: 'Too many import requests' })
   @ApiOperation({
     summary:
-      'Queue your activity imports for an inclusive range of up to 28 calendar days',
+      'Queue your activity imports for an inclusive range of up to 366 calendar days',
   })
   sync(
     @JwtUser() user: AuthUser,

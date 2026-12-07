@@ -72,9 +72,16 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U oa -d oa"
           --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       DATABASE_URL: postgresql://oa:oa@localhost:5432/oa?schema=public
       INTEGRATION_DATABASE_URL: postgresql://oa:oa@localhost:5432/oa?schema=public
+      INTEGRATION_REDIS_URL: redis://localhost:6379
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup

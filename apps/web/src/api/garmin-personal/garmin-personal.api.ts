@@ -2,6 +2,7 @@ import client from '@/utils/axios';
 
 import {
   ConnectGarminPersonal,
+  GarminPersonalImportHistory,
   GarminPersonalMetricsStatus,
   GarminPersonalPreferences,
   GarminPersonalStatus,
@@ -11,6 +12,18 @@ import {
 
 const path = '/provider/garmin-personal';
 export const GarminPersonalAPI = {
+  importHistory: () =>
+    client
+      .get<GarminPersonalImportHistory>(`${path}/imports`)
+      .then((r) => r.data),
+  resumeImport: (id: number) =>
+    client
+      .post<GarminPersonalSyncResponse>(`${path}/imports/${id}/resume`)
+      .then((r) => r.data),
+  cancelImport: (id: number) =>
+    client
+      .post<GarminPersonalSyncResponse>(`${path}/imports/${id}/cancel`)
+      .then((r) => r.data),
   metricsStatus: () =>
     client
       .get<GarminPersonalMetricsStatus>(`${path}/metrics`)

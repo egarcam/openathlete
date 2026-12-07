@@ -260,6 +260,41 @@ export class AccountExportService {
             status: true,
             lastSyncedAt: true,
             createdAt: true,
+            importTasks: {
+              select: {
+                startDate: true,
+                endDate: true,
+                automatic: true,
+                status: true,
+                attempts: true,
+                nextRetryAt: true,
+                error: true,
+                createdAt: true,
+                windows: {
+                  select: {
+                    position: true,
+                    startDate: true,
+                    endDate: true,
+                    status: true,
+                    attempts: true,
+                  },
+                },
+                entries: {
+                  select: {
+                    externalId: true,
+                    name: true,
+                    outcome: true,
+                    reason: true,
+                    stage: true,
+                    retryable: true,
+                    attempts: true,
+                    fingerprint: true,
+                    ruleVersion: true,
+                    resolvedAt: true,
+                  },
+                },
+              },
+            },
           },
         },
         // Connection details only, never the OAuth tokens
