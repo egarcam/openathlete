@@ -81,6 +81,35 @@ export function extractPersonalFit(zipBytes: Buffer): Buffer {
   }
 }
 
+/** Garmin's activity search is proven for windows of at most 28 calendar
+ * days; longer imports walk the whole range as consecutive windows, oldest
+ * first, so a multi-year backfill reuses the same bounded request shape.
+ * Windows are contiguous (no overlap), assuming Garmin's date filter is
+ * inclusive of both bounds on the activity start date; the per-activity
+ * (connectionId, externalId) dedup absorbs any boundary duplicate. On a long
+ * backfill a transient Garmin 429 fails the run, but BullMQ retries it and
+ * the dedup keeps the retry idempotent. */
+export const PERSONAL_SYNC_WINDOW_DAYS = 28;
+export function syncWindows(
+  startDate: string,
+  endDate: string,
+  windowDays = PERSONAL_SYNC_WINDOW_DAYS,
+): Array<{ startDate: string; endDate: string }> {
+  const windows: Array<{ startDate: string; endDate: string }> = [];
+  const end = Date.parse(`${endDate}T00:00:00Z`);
+  const span = (windowDays - 1) * 86400000;
+  let cursor = Date.parse(`${startDate}T00:00:00Z`);
+  while (cursor <= end) {
+    const windowEnd = Math.min(cursor + span, end);
+    windows.push({
+      startDate: new Date(cursor).toISOString().slice(0, 10),
+      endDate: new Date(windowEnd).toISOString().slice(0, 10),
+    });
+    cursor = windowEnd + 86400000;
+  }
+  return windows;
+}
+
 @Injectable()
 export class GarminPersonalService {
   private readonly cipher: GarminPersonalCipher;
@@ -547,7 +576,11 @@ export class GarminPersonalService {
       where: {
         id: c.id,
         version: c.version,
-        OR: [{ leaseUntil: null }, { leaseUntil: { lt: new Date() } }],
+        OR: [
+          { status: 'queued', leaseId: null },
+          { leaseUntil: null },
+          { leaseUntil: { lt: new Date() } },
+        ],
       },
       data: {
         leaseId,
@@ -608,82 +641,95 @@ export class GarminPersonalService {
         }
       };
       if (c.activities) {
-        for (let start = 0; start < 1000; start += 100) {
-          const activities = await request(() =>
-            this.client.activities(
-              credentials,
-              job.startDate,
-              job.endDate,
-              start,
-            ),
-          );
-          for (const activity of activities) {
+        for (const window of syncWindows(job.startDate, job.endDate)) {
+          for (let start = 0; start < 1000; start += 100) {
+            // Renew ownership before every search, including empty windows.
+            // Disconnecting must stop later requests with the old credentials.
             await persist();
-            try {
-              const identity = {
-                connectionId: c.id,
-                externalId: activity.activityId,
-              };
-              const old = await this.prisma.garminPersonalItem.findUnique({
-                where: { connectionId_externalId: identity },
-              });
-              const saved = old
-                ? { item: old, created: false }
-                : await this.importDownloadedActivity(
-                    c,
-                    activity.activityId,
-                    activity.activityName ?? 'Garmin',
-                    () =>
-                      request(() =>
-                        this.client.download(credentials, activity.activityId),
-                      ),
-                  );
-              // Like a webhook import: coach notice, weather, push and AI
-              // summary. A retry of an earlier run's processing stays quiet.
-              const isNew = job.automatic === true && saved.created;
-              if (saved.item.skipReason) result.skipped++;
-              else if (saved.item.needsReview) result.needsReview++;
-              else if (saved.created) result.imported++;
-              else result.matched++;
-              if (saved.item.processingPending && saved.item.eventActivityId) {
-                try {
-                  const a = await this.prisma.eventActivity.findUniqueOrThrow({
-                    where: { eventActivityId: saved.item.eventActivityId },
-                  });
-                  if (isNew)
-                    this.emitter?.emit(
-                      CoachActivityNoticeEvent.SLUG,
-                      new CoachActivityNoticeEvent({
-                        eventId: a.eventId,
-                        kind: 'ACTIVITY',
-                        deliveryKey: `import:${a.eventId}`,
-                      }),
+            const activities = await request(() =>
+              this.client.activities(
+                credentials,
+                window.startDate,
+                window.endDate,
+                start,
+              ),
+            );
+            for (const activity of activities) {
+              await persist();
+              try {
+                const identity = {
+                  connectionId: c.id,
+                  externalId: activity.activityId,
+                };
+                const old = await this.prisma.garminPersonalItem.findUnique({
+                  where: { connectionId_externalId: identity },
+                });
+                const saved = old
+                  ? { item: old, created: false }
+                  : await this.importDownloadedActivity(
+                      c,
+                      activity.activityId,
+                      activity.activityName ?? 'Garmin',
+                      () =>
+                        request(() =>
+                          this.client.download(
+                            credentials,
+                            activity.activityId,
+                          ),
+                        ),
                     );
-                  await this.processing.addActivityProcessingJob(
-                    a.eventActivityId,
-                    a.eventId,
-                    !isNew,
-                  );
-                  await this.prisma.garminPersonalItem.update({
-                    where: { id: saved.item.id },
-                    data: { processingPending: false },
-                  });
-                } catch {
-                  result.pending++;
+                // Like a webhook import: coach notice, weather, push and AI
+                // summary. A retry of an earlier run's processing stays quiet.
+                const isNew = job.automatic === true && saved.created;
+                if (saved.item.skipReason) result.skipped++;
+                else if (saved.item.needsReview) result.needsReview++;
+                else if (saved.created) result.imported++;
+                else result.matched++;
+                if (
+                  saved.item.processingPending &&
+                  saved.item.eventActivityId
+                ) {
+                  try {
+                    const a = await this.prisma.eventActivity.findUniqueOrThrow(
+                      {
+                        where: { eventActivityId: saved.item.eventActivityId },
+                      },
+                    );
+                    if (isNew)
+                      this.emitter?.emit(
+                        CoachActivityNoticeEvent.SLUG,
+                        new CoachActivityNoticeEvent({
+                          eventId: a.eventId,
+                          kind: 'ACTIVITY',
+                          deliveryKey: `import:${a.eventId}`,
+                        }),
+                      );
+                    await this.processing.addActivityProcessingJob(
+                      a.eventActivityId,
+                      a.eventId,
+                      !isNew,
+                    );
+                    await this.prisma.garminPersonalItem.update({
+                      where: { id: saved.item.id },
+                      data: { processingPending: false },
+                    });
+                  } catch {
+                    result.pending++;
+                  }
                 }
+              } catch (error) {
+                if (
+                  error instanceof GarminPersonalError &&
+                  error.code !== 'invalid_response' &&
+                  error.code !== 'access_denied'
+                )
+                  throw error;
+                result.failed++;
               }
-            } catch (error) {
-              if (
-                error instanceof GarminPersonalError &&
-                error.code !== 'invalid_response' &&
-                error.code !== 'access_denied'
-              )
-                throw error;
-              result.failed++;
             }
+            if (activities.length < 100) break;
+            if (start === 900) result.truncated = true;
           }
-          if (activities.length < 100) break;
-          if (start === 900) result.truncated = true;
         }
       }
       const partial =
@@ -705,17 +751,33 @@ export class GarminPersonalService {
     } catch (error) {
       const code =
         error instanceof GarminPersonalError ? error.code : 'unavailable';
+      const rateLimited = code === 'rate_limited';
+      const retryDelay =
+        error instanceof GarminPersonalError
+          ? (error.retryAfterMs ?? 60000)
+          : 60000;
       await this.prisma.garminPersonalConnection.updateMany({
         where: { id: c.id, version: c.version, leaseId },
         data: {
-          status: code === 'key_required' ? 'key_required' : 'failed',
+          status: rateLimited
+            ? 'queued'
+            : code === 'key_required'
+              ? 'key_required'
+              : 'failed',
+          queuedAt: rateLimited ? new Date() : null,
           error: code,
           result: json(result),
           leaseId: null,
-          leaseUntil: null,
+          // Keep polling and hourly scheduling from superseding a delayed job.
+          // BullMQ controls when the ownerless reservation can be claimed again.
+          leaseUntil: rateLimited
+            ? new Date(Date.now() + retryDelay + PERSONAL_QUEUE_TTL_MS)
+            : null,
         },
       });
-      throw new GarminPersonalError(code);
+      throw error instanceof GarminPersonalError
+        ? error
+        : new GarminPersonalError(code);
     }
   }
 }

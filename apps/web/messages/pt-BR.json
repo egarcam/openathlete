@@ -2462,13 +2462,13 @@
   "garmin_personal_save": "Salvar chave",
   "garmin_personal_start": "De",
   "garmin_personal_end": "Até",
-  "garmin_personal_range_hint": "Escolha até 28 dias por importação. Períodos anteriores podem ser importados separadamente.",
+  "garmin_personal_range_hint": "Escolha até 366 dias por importação. Períodos anteriores podem ser importados separadamente.",
   "garmin_personal_sync": "Importar período selecionado",
   "garmin_personal_disconnect": "Remover chave e desconectar",
-  "garmin_personal_date_invalid": "Escolha um período válido de até 28 dias que termine hoje ou antes.",
+  "garmin_personal_date_invalid": "Escolha um período válido de até 366 dias que termine hoje ou antes.",
   "garmin_personal_rate_limited": "O Garmin limitou as solicitações. Aguarde antes de tentar novamente.",
   "garmin_personal_result": "Novas: {imported}. Existentes: {existing}. Para revisar: {review}. Falhas: {failed}. Processamento pendente: {pending}.",
-  "garmin_personal_truncated": "O limite de 1000 atividades foi atingido. Importe um período menor.",
+  "garmin_personal_truncated": "Um ou mais segmentos de 28 dias atingiram o limite de 1000 atividades. Divida o intervalo em períodos menores.",
   "garmin_personal_key_accepted": "Chave API aceita. Sua conexão com o Garmin está salva.",
   "garmin_personal_import_request_failed": "Não foi possível iniciar a importação de atividades. Sua conexão salva com o Garmin foi mantida. Tente novamente.",
   "garmin_personal_import_failed": "A importação de atividades falhou. Sua chave API foi aceita; esta falha não significa que a chave seja inválida. Tente novamente mais tarde.",
@@ -3508,5 +3508,7 @@
     "statistics_intensity_pi_polarized": "Distribuição polarizada (PI > 2)",
     "statistics_intensity_pi_non_polarized": "Distribuição não polarizada (PI ≤ 2)",
     "statistics_intensity_pi_undefined": "Não definido para esta distribuição",
-    "statistics_intensity_zones_note": "Os três domínios de intensidade correspondem ao modelo de três zonas: Z1 abaixo do primeiro limiar, Z2 entre os dois limiares, Z3 acima do segundo. O índice de polarização segue Treff et al. (2019)."
+    "statistics_intensity_zones_note": "Os três domínios de intensidade correspondem ao modelo de três zonas: Z1 abaixo do primeiro limiar, Z2 entre os dois limiares, Z3 acima do segundo. O índice de polarização segue Treff et al. (2019).",
+  "garmin_personal_metrics_range_hint": "As métricas permitem até 28 dias por lote. Para importar até 366 dias de atividades, desative as métricas nessa importação.",
+  "garmin_personal_metrics_date_invalid": "Escolha um período válido de até 28 dias para as métricas."
 }

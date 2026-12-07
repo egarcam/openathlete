@@ -301,6 +301,77 @@ describe('Garmin Personal settings', () => {
       else expect(api.sync).not.toHaveBeenCalled();
     },
   );
+  it.each([true, false])(
+    'rejects wellness over 28 days before starting either import (activities=%s)',
+    async (activities) => {
+      api.status.mockResolvedValue({
+        ...disconnected,
+        connected: true,
+        status: 'idle',
+        preferences: { activities, metrics: true, automatic: false },
+      });
+      api.metricsStatus.mockResolvedValue({
+        status: 'idle',
+        startDate: null,
+        endDate: null,
+        days: 0,
+        completed: 0,
+        failed: 0,
+        error: null,
+        result: {
+          imported: 0,
+          updated: 0,
+          preserved: 0,
+          missing: 0,
+          warnings: [],
+        },
+        tasks: [],
+      });
+      await render();
+      await fill(
+        element.querySelector<HTMLInputElement>('#garmin-personal-start')!,
+        '2020-01-01',
+      );
+      await fill(
+        element.querySelector<HTMLInputElement>('#garmin-personal-end')!,
+        '2020-01-29',
+      );
+      expect(element.textContent).toContain(
+        'garmin_personal_metrics_range_hint',
+      );
+      await act(async () => button('garmin_personal_sync').click());
+      expect(api.sync).not.toHaveBeenCalled();
+      expect(api.syncMetrics).not.toHaveBeenCalled();
+      expect(toast.error).toHaveBeenCalledWith(
+        'garmin_personal_metrics_date_invalid',
+      );
+    },
+  );
+  it('allows 366 activity-only days without enqueuing daily wellness tasks', async () => {
+    api.status.mockResolvedValue({
+      ...disconnected,
+      connected: true,
+      status: 'idle',
+      preferences: { activities: true, metrics: false, automatic: false },
+    });
+    api.sync.mockResolvedValue({ queued: true });
+    await render();
+    await fill(
+      element.querySelector<HTMLInputElement>('#garmin-personal-start')!,
+      '2020-01-01',
+    );
+    await fill(
+      element.querySelector<HTMLInputElement>('#garmin-personal-end')!,
+      '2020-12-31',
+    );
+    expect(element.textContent).toContain('garmin_personal_range_hint');
+    await act(async () => button('garmin_personal_sync').click());
+    expect(api.sync).toHaveBeenCalledWith(
+      { startDate: '2020-01-01', endDate: '2020-12-31' },
+      expect.anything(),
+    );
+    expect(api.syncMetrics).not.toHaveBeenCalled();
+  });
   it('shows daily wellness tasks and locks controls while they are running', async () => {
     api.status.mockResolvedValue({
       ...disconnected,

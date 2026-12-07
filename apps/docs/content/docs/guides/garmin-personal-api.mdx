@@ -23,9 +23,12 @@ and [Personal API FAQ](https://developer.garmin.com/gc-developer-program/persona
    the key. Save validates both the key and access to Garmin's profile endpoint.
 3. Enable activity imports and/or daily wellness separately. Both are off by default.
    Saving a key alone imports nothing.
-4. Select an inclusive range of up to 28 calendar days and start an import.
-   Repeat with older ranges for historical data. The selected dates apply to both
-   enabled imports; wellness does not require an activity on that date.
+4. Activity-only imports accept up to 366 calendar days, searched in consecutive
+   28-day windows. Wellness imports accept up to 28 owner-local calendar days per
+   batch. When both are enabled, choose up to 28 days; both ranges are validated
+   before either import starts. For a longer activity-only pull, temporarily turn
+   off wellness imports. Repeat older ranges for more history. Wellness does not
+   require an activity on that date.
 5. Optionally enable automatic sync. It runs hourly and looks back seven calendar
    days. Wellness uses your OpenAthlete timezone to choose the seven calendar dates.
    Activities use UTC calendar dates; Garmin applies its own
@@ -37,7 +40,10 @@ failures. Counts distinguish newly imported activities, existing recordings,
 recordings needing review, unsupported files skipped, failed files and pending
 activity-processing jobs.
 Unsupported FIT recordings are counted separately as skipped, not as matches or
-failed downloads. Preferences are locked for up to five minutes while a pull waits in the queue,
+failed downloads. A provider rate limit defers the same job for its `Retry-After`
+without spending the transient-error retry budget. The connection remains reserved
+through that wait plus five minutes, so polling or hourly scheduling cannot replace it.
+Otherwise, preferences are locked for up to five minutes while a pull waits in the queue,
 and while a running worker holds its renewable lease (up to twenty minutes between
 heartbeats). Expired queued work and crashed-worker leases recover to a retryable
 failure when status is read, settings are changed or another pull is requested;
@@ -45,8 +51,9 @@ old jobs are invalidated so they cannot resume after recovery.
 Disconnecting remains available to stop it. API callers receive HTTP 409
 `sync_in_progress` if they attempt a preference change during that period.
 
-A request queues work; it does not mean import has finished. Each pull stops at
-1,000 recordings and reports truncation; use a smaller date range if needed.
+A request queues work; it does not mean import has finished. Each 28-day activity
+search window stops at 1,000 recordings and reports truncation; use a smaller date
+range if needed.
 
 ## Data and duplicate handling
 
@@ -121,7 +128,7 @@ may be refreshed. Sleep durations retain their precision in the existing hours u
 Wellness and activity tasks use conservative shared pacing of one request per
 second per personal key, across workers. This is a local safeguard, not a published
 Garmin quota. HTTP 429 pauses requests using `Retry-After` (or 60 seconds if absent),
-and wellness tasks are delayed rather than spending their transient-error retries.
+and activity and wellness tasks are delayed rather than spending their transient-error retries.
 Transient wellness failures retry with backoff; exhausted failures are shown per day.
 An expired worker lease becomes a retryable failure, and a new import can retry it.
 Turning wellness off, replacing a key or disconnecting cancels active wellness tasks.

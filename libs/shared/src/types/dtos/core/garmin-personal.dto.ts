@@ -27,23 +27,26 @@ export const connectGarminPersonalSchema = garminPersonalPreferencesSchema
       .regex(/^[^\s\r\n]+$/),
   })
   .strict();
-export const garminPersonalMetricsSyncSchema = z
-  .object({
-    startDate: date,
-    endDate: date,
-  })
-  .strict()
-  .refine(
-    ({ startDate, endDate }) => {
-      const days = (Date.parse(endDate) - Date.parse(startDate)) / 86400000;
-      return days >= 0 && days < 28;
-    },
-    { message: 'Choose up to 28 calendar days ending today or earlier' },
-  );
-// Wellness checks the last allowed date against the owner's timezone in the service.
-export const garminPersonalSyncSchema = garminPersonalMetricsSyncSchema.refine(
-  ({ endDate }) => endDate <= new Date().toISOString().slice(0, 10),
-  { message: 'Choose up to 28 calendar days ending today or earlier' },
+const personalDateRange = z.object({ startDate: date, endDate: date }).strict();
+export const garminPersonalMetricsSyncSchema = personalDateRange.refine(
+  ({ startDate, endDate }) => {
+    const days = (Date.parse(endDate) - Date.parse(startDate)) / 86400000;
+    return days >= 0 && days < 28;
+  },
+  { message: 'Choose up to 28 calendar days for wellness' },
+);
+// Wellness's last allowed date is checked in the owner's timezone by its service.
+// Activity history has a separate cap and is tiled into 28-day provider searches.
+export const garminPersonalSyncSchema = personalDateRange.refine(
+  ({ startDate, endDate }) => {
+    const days = (Date.parse(endDate) - Date.parse(startDate)) / 86400000;
+    return (
+      days >= 0 &&
+      days <= 365 &&
+      endDate <= new Date().toISOString().slice(0, 10)
+    );
+  },
+  { message: 'Choose up to 366 calendar days ending today or earlier' },
 );
 export type GarminPersonalPreferences = z.infer<
   typeof garminPersonalPreferencesSchema

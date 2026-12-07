@@ -38,7 +38,7 @@ describe('Garmin Personal scheduling', () => {
     });
     expect(run).toHaveBeenCalledWith(data);
   });
-  it('does not retry a rejected key but preserves transient failures for BullMQ retries', async () => {
+  it('does not retry a rejected key but defers activity rate limits', async () => {
     const run = jest
       .fn()
       .mockRejectedValueOnce(new GarminPersonalError('key_required'))
@@ -52,9 +52,18 @@ describe('Garmin Personal scheduling', () => {
     await expect(
       processor.process({ data: {} } as Job<PersonalJob>),
     ).rejects.toBeInstanceOf(UnrecoverableError);
+    const moveToDelayed = jest.fn().mockResolvedValue(undefined);
+    const before = Date.now();
     await expect(
-      processor.process({ data: {} } as Job<PersonalJob>),
-    ).rejects.toMatchObject({ code: 'rate_limited' });
+      processor.process(
+        { data: {}, moveToDelayed } as unknown as Job<PersonalJob>,
+        'lock',
+      ),
+    ).rejects.toBeInstanceOf(DelayedError);
+    expect(moveToDelayed).toHaveBeenCalledWith(expect.any(Number), 'lock');
+    expect(moveToDelayed.mock.calls[0][0]).toBeGreaterThanOrEqual(
+      before + 60000,
+    );
   });
   it('pulls seven UTC days only for opted-in accounts and continues after one enqueue failure', async () => {
     jest.useFakeTimers().setSystemTime(new Date('2026-01-02T00:05:00Z'));

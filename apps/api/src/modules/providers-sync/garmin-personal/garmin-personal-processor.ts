@@ -36,7 +36,6 @@ export class GarminPersonalProcessor extends WorkerHost {
       return await this.personal.run(job.data as PersonalJob);
     } catch (error) {
       if (
-        job.name === PERSONAL_METRICS_JOB &&
         error instanceof GarminPersonalError &&
         error.code === 'rate_limited'
       ) {

@@ -60,13 +60,16 @@ jest.mock('@garmin/fitsdk', () => {
   return { ...sdk, Decoder };
 });
 
-function activityZip(sport = 'cycling', fileType = 'activity') {
+function activityZip(
+  sport = 'cycling',
+  fileType = 'activity',
+  startIso = '2020-01-02T09:00:00Z',
+) {
   const sdk = process.getBuiltinModule('module').createRequire(__filename)(
     '@garmin/fitsdk',
   );
   const encoder = new sdk.Encoder();
-  const start =
-    (Date.parse('2020-01-02T09:00:00Z') - Date.UTC(1989, 11, 31)) / 1000;
+  const start = (Date.parse(startIso) - Date.UTC(1989, 11, 31)) / 1000;
   encoder.onMesg(0, {
     type: fileType,
     manufacturer: 'development',
@@ -1170,7 +1173,7 @@ describe('Garmin Personal ownership and sync (PostgreSQL + HTTP)', () => {
     expect(
       (
         await send('/sync', 'POST', {
-          startDate: '2020-01-01',
+          startDate: '2018-01-01',
           endDate: '2020-02-28',
         })
       ).status,
@@ -1191,5 +1194,173 @@ describe('Garmin Personal ownership and sync (PostgreSQL + HTTP)', () => {
       automatic: false,
     });
     expect((await send('/sync', 'POST', range)).status).toBe(400);
+  });
+  it('accepts a full year of history and rejects one day more', async () => {
+    await service.connect(DELETED_USER_ID, dto);
+    expect(
+      (
+        await send('/sync', 'POST', {
+          startDate: '2019-01-01',
+          endDate: '2020-01-02',
+        })
+      ).status,
+    ).toBe(400);
+    expect(
+      (
+        await send('/sync', 'POST', {
+          startDate: '2019-01-01',
+          endDate: '2020-01-01',
+        })
+      ).status,
+    ).toBe(202);
+  });
+  it('imports a range longer than one window as consecutive Garmin searches', async () => {
+    await service.connect(DELETED_USER_ID, dto);
+    client.activities.mockImplementation(
+      async (
+        _credentials: unknown,
+        startDate: string,
+        _endDate: string,
+        start: number,
+      ) => {
+        if (start !== 0) return [];
+        const activityId = {
+          '2020-01-01': '111',
+          '2020-01-29': '222',
+          '2020-02-26': '333',
+        }[startDate];
+        return activityId
+          ? [{ activityId, activityName: `Ride ${activityId}` }]
+          : [];
+      },
+    );
+    const starts: Record<string, string> = {
+      '111': '2020-01-05T09:00:00Z',
+      '222': '2020-02-01T09:00:00Z',
+      '333': '2020-03-01T09:00:00Z',
+    };
+    client.download.mockImplementation(
+      async (_credentials: unknown, activityId: string) =>
+        activityZip('cycling', 'activity', starts[activityId]),
+    );
+    const c = await connection();
+    const result = await service.run({
+      connectionId: c.id,
+      version: c.version,
+      startDate: '2020-01-01',
+      endDate: '2020-03-10',
+      automatic: false,
+    });
+    expect(result).toMatchObject({ imported: 3, truncated: false });
+    const calls = client.activities.mock.calls as Array<
+      [unknown, string, string, number]
+    >;
+    expect(calls.map((call) => [call[1], call[2]])).toEqual([
+      ['2020-01-01', '2020-01-28'],
+      ['2020-01-29', '2020-02-25'],
+      ['2020-02-26', '2020-03-10'],
+    ]);
+    expect((await connection()).status).toBe('completed');
+  });
+  it('keeps wellness at 28 days when activity history accepts 366 days with both consents enabled', async () => {
+    await service.connect(DELETED_USER_ID, { ...dto, metrics: true });
+    expect(
+      (
+        await send('/metrics/sync', 'POST', {
+          startDate: '2020-01-01',
+          endDate: '2020-01-29',
+        })
+      ).status,
+    ).toBe(400);
+    expect(
+      (
+        await send('/sync', 'POST', {
+          startDate: '2020-01-01',
+          endDate: '2020-12-31',
+        })
+      ).status,
+    ).toBe(202);
+    expect(metricJobs).toHaveLength(0);
+  });
+  it('resumes a multi-window interruption using receipts without duplicating completed activities', async () => {
+    await service.connect(DELETED_USER_ID, dto);
+    let interrupted = false;
+    client.activities.mockImplementation(
+      async (_credentials: unknown, startDate: string) => {
+        if (startDate === '2020-01-29' && !interrupted) {
+          interrupted = true;
+          throw new GarminPersonalError('unavailable');
+        }
+        return [{ activityId: startDate === '2020-01-01' ? '111' : '222' }];
+      },
+    );
+    client.download.mockImplementation(
+      async (_credentials: unknown, id: string) =>
+        activityZip(
+          'cycling',
+          'activity',
+          id === '111' ? '2020-01-05T09:00:00Z' : '2020-02-01T09:00:00Z',
+        ),
+    );
+    const c = await connection();
+    const job = {
+      connectionId: c.id,
+      version: c.version,
+      startDate: '2020-01-01',
+      endDate: '2020-02-25',
+    };
+    await expect(service.run(job)).rejects.toMatchObject({
+      code: 'unavailable',
+    });
+    expect(await prisma.garminPersonalItem.count()).toBe(1);
+    expect(await service.run(job)).toMatchObject({
+      imported: 1,
+      matched: 1,
+      failed: 0,
+    });
+    expect(await prisma.garminPersonalItem.count()).toBe(2);
+    expect(client.download.mock.calls.map((call) => call[1])).toEqual([
+      '111',
+      '222',
+    ]);
+  });
+  it('stops subsequent empty windows after disconnect without reusing the revoked credentials', async () => {
+    await service.connect(DELETED_USER_ID, dto);
+    const c = await connection();
+    client.activities.mockImplementationOnce(async () => {
+      await service.disconnect(DELETED_USER_ID);
+      return [];
+    });
+    const job = {
+      connectionId: c.id,
+      version: c.version,
+      startDate: '2020-01-01',
+      endDate: '2020-03-10',
+    };
+    await service.run(job).catch(() => undefined);
+    expect(client.activities).toHaveBeenCalledTimes(1);
+    expect((await connection()).encryptedCredentials).toBeNull();
+    expect(await prisma.garminPersonalItem.count()).toBe(0);
+  });
+
+  it('preserves provider cooldown and keeps a delayed activity job reserved for its retry', async () => {
+    await service.connect(DELETED_USER_ID, dto);
+    const c = await connection();
+    const limited = new GarminPersonalError('rate_limited', 3600000);
+    client.activities.mockRejectedValueOnce(limited);
+    const job = { connectionId: c.id, version: c.version, ...range };
+    await expect(service.run(job)).rejects.toBe(limited);
+    const waiting = await service.status(DELETED_USER_ID);
+    expect(waiting).toMatchObject({ status: 'queued', error: 'rate_limited' });
+    expect(new Date(waiting.activeUntil!).getTime()).toBeGreaterThan(
+      Date.now() + 3600000,
+    );
+    await service.enqueue(DELETED_USER_ID, range);
+    expect(queue.add).not.toHaveBeenCalled();
+    expect((await connection()).version).toBe(c.version);
+    // A queue worker may reclaim the provider-wait reservation (no owner lease).
+    client.activities.mockResolvedValue([]);
+    expect(await service.run(job)).toMatchObject({ failed: 0 });
+    expect((await connection()).status).toBe('completed');
   });
 });

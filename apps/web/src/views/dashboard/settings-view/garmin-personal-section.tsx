@@ -151,23 +151,31 @@ function PersonalConnection({ userId }: { userId: number }) {
     else setAutomatic(checked);
   };
   const pull = async () => {
-    const range = (
-      selected.activities
-        ? garminPersonalSyncSchema
-        : garminPersonalMetricsSyncSchema
-    ).safeParse({ startDate, endDate });
-    if (!range.success) {
+    const input = { startDate, endDate };
+    const activityRange = selected.activities
+      ? garminPersonalSyncSchema.safeParse(input)
+      : null;
+    const wellnessRange = selected.metrics
+      ? garminPersonalMetricsSyncSchema.safeParse(input)
+      : null;
+    // Validate both before either request: a rejected wellness range must not
+    // leave an activity-only pull running behind an error message.
+    if (wellnessRange && !wellnessRange.success) {
+      toast.error(m.garmin_personal_metrics_date_invalid());
+      return;
+    }
+    if (activityRange && !activityRange.success) {
       toast.error(m.garmin_personal_date_invalid());
       return;
     }
-    if (selected.activities) {
+    if (activityRange?.success) {
       try {
-        await sync.mutateAsync(range.data);
+        await sync.mutateAsync(activityRange.data);
       } catch {
         /* Each mutation reports its own error; wellness can still proceed. */
       }
     }
-    if (selected.metrics) syncMetrics.mutate(range.data);
+    if (wellnessRange?.success) syncMetrics.mutate(wellnessRange.data);
   };
   return (
     <SettingsSection
@@ -284,7 +292,9 @@ function PersonalConnection({ userId }: { userId: number }) {
                   </div>
                 </div>
                 <p className="text-sm text-muted-foreground">
-                  {m.garmin_personal_range_hint()}
+                  {selected.metrics
+                    ? m.garmin_personal_metrics_range_hint()
+                    : m.garmin_personal_range_hint()}
                 </p>
                 <div className="flex flex-wrap gap-2">
                   <Button
