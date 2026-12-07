@@ -138,3 +138,83 @@ export const garminPersonalMetricsStatusSchema = z.object({
 export type GarminPersonalMetricsStatus = z.infer<
   typeof garminPersonalMetricsStatusSchema
 >;
+
+export const garminPersonalImportStateSchema = z.enum([
+  'queued',
+  'running',
+  'waiting',
+  'completed',
+  'partial',
+  'failed',
+  'cancelled',
+]);
+export const garminPersonalImportReasonSchema = z.enum([
+  'unavailable',
+  'rate_limited',
+  'key_required',
+  'access_denied',
+  'not_found',
+  'invalid_payload',
+  'application_fix',
+  'unsupported',
+  'matching_review',
+  'processing_pending',
+  'truncated',
+  'cancelled',
+]);
+export type GarminPersonalImportReason = z.infer<
+  typeof garminPersonalImportReasonSchema
+>;
+export const garminPersonalImportTaskSchema = z.object({
+  id: z.number().int().positive(),
+  provider: z.literal('GARMIN'),
+  canResume: z.boolean().optional(),
+  startDate: date,
+  endDate: date,
+  status: garminPersonalImportStateSchema,
+  attempts: z.number().int().nonnegative(),
+  nextRetryAt: z.string().datetime().nullable(),
+  error: garminPersonalImportReasonSchema.nullable(),
+  createdAt: z.string().datetime(),
+  result: garminPersonalResultSchema,
+  windows: z.array(
+    z.object({
+      startDate: date,
+      endDate: date,
+      status: z.enum(['queued', 'running', 'completed']),
+      attempts: z.number().int().nonnegative(),
+    }),
+  ),
+  incidentCount: z.number().int().nonnegative(),
+  incidents: z.array(
+    z.object({
+      id: z.number().int().positive(),
+      externalId: z.string(),
+      name: z.string(),
+      reason: garminPersonalImportReasonSchema,
+      stage: z.enum([
+        'download',
+        'parse',
+        'store',
+        'processing',
+        'matching',
+        'search',
+      ]),
+      retryable: z.boolean(),
+      attempts: z.number().int().nonnegative(),
+      fingerprint: z.string().nullable(),
+      ruleVersion: z.string(),
+      resolvedAt: z.string().datetime().nullable(),
+    }),
+  ),
+});
+export type GarminPersonalImportTask = z.infer<
+  typeof garminPersonalImportTaskSchema
+>;
+export const garminPersonalImportHistorySchema = z.object({
+  tasks: z.array(garminPersonalImportTaskSchema),
+  hasMore: z.boolean(),
+});
+export type GarminPersonalImportHistory = z.infer<
+  typeof garminPersonalImportHistorySchema
+>;

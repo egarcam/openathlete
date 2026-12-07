@@ -94,10 +94,12 @@ redisSuite('Garmin Personal real BullMQ retry scheduling', () => {
     );
     const job = await queue.add(
       'pull',
-      {},
+      { taskId: 42 },
       { attempts: 2, backoff: { type: 'fixed', delay: 10 } },
     );
     expect(await job.waitUntilFinished(events, 10000)).toEqual({ done: true });
     expect(run).toHaveBeenCalledTimes(2);
+    expect(run.mock.calls[0][1]).toBe(false);
+    expect(run.mock.calls[1][1]).toBe(true);
   });
 });

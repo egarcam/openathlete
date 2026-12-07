@@ -151,4 +151,30 @@ describe('Garmin Personal scheduling', () => {
     expect(moveToDelayed).toHaveBeenCalledWith(expect.any(Number), 'lock');
     expect(run).toHaveBeenCalledWith({}, false);
   });
+  it('passes the real retry budget and next backoff to durable activity imports', async () => {
+    const run = jest.fn().mockResolvedValue({});
+    const processor = new GarminPersonalProcessor(
+      { run } as unknown as GarminPersonalService,
+      {} as GarminPersonalMetricsService,
+    );
+    const data = {
+      connectionId: 1,
+      version: 2,
+      taskId: 42,
+      startDate: '2020-01-01',
+      endDate: '2020-01-28',
+    };
+    await processor.process({
+      data,
+      attemptsMade: 1,
+      opts: { attempts: 3, backoff: { type: 'exponential', delay: 60000 } },
+    } as Job<PersonalJob>);
+    expect(run).toHaveBeenLastCalledWith(data, false, 120000);
+    await processor.process({
+      data,
+      attemptsMade: 2,
+      opts: { attempts: 3, backoff: { type: 'exponential', delay: 60000 } },
+    } as Job<PersonalJob>);
+    expect(run).toHaveBeenLastCalledWith(data, true, 240000);
+  });
 });

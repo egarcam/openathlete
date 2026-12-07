@@ -33,7 +33,18 @@ export class GarminPersonalProcessor extends WorkerHost {
           job.data as PersonalMetricsJob,
           job.attemptsMade + 1 >= (job.opts.attempts ?? 1),
         );
-      return await this.personal.run(job.data as PersonalJob);
+      const data = job.data as PersonalJob;
+      if (!data.taskId) return await this.personal.run(data);
+      const backoff = job.opts.backoff;
+      const delay =
+        typeof backoff === 'number' ? backoff : (backoff?.delay ?? 60000);
+      return await this.personal.run(
+        data,
+        job.attemptsMade + 1 >= (job.opts.attempts ?? 1),
+        typeof backoff === 'object' && backoff.type === 'exponential'
+          ? delay * 2 ** job.attemptsMade
+          : delay,
+      );
     } catch (error) {
       if (
         error instanceof GarminPersonalError &&
@@ -47,7 +58,9 @@ export class GarminPersonalProcessor extends WorkerHost {
       }
       if (
         error instanceof GarminPersonalError &&
-        ['key_required', 'cancelled'].includes(error.code)
+        ['key_required', 'cancelled', 'access_denied', 'not_found'].includes(
+          error.code,
+        )
       )
         throw new UnrecoverableError(error.code);
       throw error;
@@ -62,6 +75,11 @@ export class GarminPersonalScheduler {
     private readonly personal: GarminPersonalService,
     private readonly metrics: GarminPersonalMetricsService,
   ) {}
+  @Cron('* * * * *')
+  async recover() {
+    await this.personal.recoverImports();
+  }
+
   @Cron('17 * * * *')
   async sync() {
     // Activities of the last week only: what this sync creates notifies the
