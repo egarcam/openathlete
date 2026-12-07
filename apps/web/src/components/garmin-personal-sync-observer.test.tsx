@@ -77,6 +77,9 @@ describe('Garmin import observer outside Settings', () => {
           <GarminPersonalSyncObserver />
         </QueryClientProvider>,
       );
+    });
+    // Let the query result and observer effects commit before emitting a new state.
+    await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 20));
     });
   };
@@ -149,6 +152,9 @@ describe('Garmin import observer outside Settings', () => {
         status: 'queued',
         error: 'rate_limited',
       });
+    });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
     });
     expect(toast.warning).not.toHaveBeenCalled();
     await act(async () => {
