@@ -51,11 +51,13 @@ export class GarminPersonalProcessor extends WorkerHost {
         error instanceof GarminPersonalError &&
         error.code === 'rate_limited'
       ) {
-        const data = job.data as PersonalMetricsJob;
-        const retries = data.rateLimitRetries ?? 0;
-        if (retries >= MAX_METRICS_RATE_LIMIT_RETRIES)
-          throw new UnrecoverableError('rate_limited');
-        await job.updateData({ ...data, rateLimitRetries: retries + 1 });
+        if (job.name === PERSONAL_METRICS_JOB) {
+          const data = job.data as PersonalMetricsJob;
+          const retries = data.rateLimitRetries ?? 0;
+          if (retries >= MAX_METRICS_RATE_LIMIT_RETRIES)
+            throw new UnrecoverableError('rate_limited');
+          await job.updateData({ ...data, rateLimitRetries: retries + 1 });
+        }
         await job.moveToDelayed(
           Date.now() + (error.retryAfterMs ?? 60000),
           token,
