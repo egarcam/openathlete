@@ -39,6 +39,7 @@ import {
   activityLinkCandidates,
   isSameLocalDay,
 } from './activity-link-candidates';
+import { CompetitionInfo } from './competition-info';
 import { WorkoutZwoDownload } from './workout-zwo-download';
 
 interface P {
@@ -239,6 +240,9 @@ export function TrainingCompetitionDetails({ event }: P) {
             </CardContent>
           </Card>
         </div>
+        {event.type === EVENT_TYPE.COMPETITION && (
+          <CompetitionInfo event={event} />
+        )}
         {event.description && (
           <Card>
             <CardHeader>

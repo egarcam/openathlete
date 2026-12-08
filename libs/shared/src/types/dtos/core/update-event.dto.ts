@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { COMPETITION_PRIORITY, EVENT_TYPE, SPORT_TYPE } from '../../misc';
 import { trainingTagsSchema } from '../../training-tags';
+import { competitionDetailsSchema } from './competition-details.dto';
 import { createWorkoutStepDtoSchema } from './workout.dto';
 
 const baseEventUpdateSchema = z.object({
@@ -28,16 +29,18 @@ const trainingEventUpdateSchema = baseEventUpdateSchema.extend({
     .nullable(),
 });
 
-const competitionEventUpdateSchema = baseEventUpdateSchema.extend({
-  type: z.literal(EVENT_TYPE.COMPETITION).optional(),
-  sport: z.nativeEnum(SPORT_TYPE).optional(),
-  description: z.string().optional(),
-  goalDistance: z.number().optional().nullable(),
-  goalDuration: z.number().optional().nullable(),
-  goalElevationGain: z.number().optional().nullable(),
-  goalRpe: z.number().optional().nullable(),
-  priority: z.nativeEnum(COMPETITION_PRIORITY).optional().nullable(),
-});
+const competitionEventUpdateSchema = baseEventUpdateSchema
+  .extend({
+    type: z.literal(EVENT_TYPE.COMPETITION).optional(),
+    sport: z.nativeEnum(SPORT_TYPE).optional(),
+    description: z.string().optional(),
+    goalDistance: z.number().optional().nullable(),
+    goalDuration: z.number().optional().nullable(),
+    goalElevationGain: z.number().optional().nullable(),
+    goalRpe: z.number().optional().nullable(),
+    priority: z.nativeEnum(COMPETITION_PRIORITY).optional().nullable(),
+  })
+  .merge(competitionDetailsSchema);
 
 const noteEventUpdateSchema = baseEventUpdateSchema.extend({
   type: z.literal(EVENT_TYPE.NOTE).optional(),
