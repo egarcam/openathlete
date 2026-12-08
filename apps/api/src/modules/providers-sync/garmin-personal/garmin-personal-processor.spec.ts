@@ -54,14 +54,20 @@ describe('Garmin Personal scheduling', () => {
       processor.process({ data: {} } as Job<PersonalJob>),
     ).rejects.toBeInstanceOf(UnrecoverableError);
     const moveToDelayed = jest.fn().mockResolvedValue(undefined);
+    const updateData = jest.fn();
     const before = Date.now();
     await expect(
       processor.process(
-        { data: {}, moveToDelayed } as unknown as Job<PersonalJob>,
+        {
+          data: { rateLimitRetries: MAX_METRICS_RATE_LIMIT_RETRIES },
+          moveToDelayed,
+          updateData,
+        } as unknown as Job<PersonalJob>,
         'lock',
       ),
     ).rejects.toBeInstanceOf(DelayedError);
     expect(moveToDelayed).toHaveBeenCalledWith(expect.any(Number), 'lock');
+    expect(updateData).not.toHaveBeenCalled();
     expect(moveToDelayed.mock.calls[0][0]).toBeGreaterThanOrEqual(
       before + 60000,
     );
