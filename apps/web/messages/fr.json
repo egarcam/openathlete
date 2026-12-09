@@ -3955,7 +3955,7 @@
   "workout_zwo_limit": "L’export est limité à 250 blocs développés et six heures.",
   "workout_zwo_unsupported": "Cette séance contient des objectifs ou durées non pris en charge. Utilisez des blocs cyclistes chronométrés avec puissance, cadence ou RPE.",
   "onboarding_connect_personal_connected": "Garmin est connecté. Vous pouvez gérer la synchronisation dans les paramètres.",
-  "onboarding_connect_personal_subtitle": "Choisissez une connexion. Avec Garmin Personal API, utilisez votre propre clé et choisissez les données à synchroniser.",
+  "onboarding_connect_personal_subtitle": "Choisissez une connexion. Avec Garmin Personal API, connectez-vous avec votre propre clé, puis choisissez les données à synchroniser dans Paramètres → Connexions.",
   "training_tags_title": "Objectifs de la séance",
   "training_tag_recovery": "Récupération",
   "training_tag_endurance": "Endurance",

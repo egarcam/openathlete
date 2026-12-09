@@ -3955,7 +3955,7 @@
   "workout_zwo_limit": "Der Export ist auf 250 aufgelöste Blöcke und sechs Stunden begrenzt.",
   "workout_zwo_unsupported": "Dieses Training enthält nicht unterstützte Ziele oder Dauern. Verwende zeitbasierte Radblöcke mit Leistung, Trittfrequenz oder RPE.",
   "onboarding_connect_personal_connected": "Garmin ist verbunden. Du kannst die Synchronisierung in den Einstellungen verwalten.",
-  "onboarding_connect_personal_subtitle": "Wähle eine Verbindung. Verwende für Garmin Personal API deinen eigenen Schlüssel und wähle, welche Daten synchronisiert werden.",
+  "onboarding_connect_personal_subtitle": "Wähle eine Verbindung. Verbinde Garmin Personal API mit deinem eigenen Schlüssel und wähle danach unter Einstellungen → Verbindungen die zu synchronisierenden Daten.",
   "training_tags_title": "Trainingsziele",
   "training_tag_recovery": "Erholung",
   "training_tag_endurance": "Ausdauer",

@@ -3955,7 +3955,7 @@
   "workout_zwo_limit": "Export is limited to 250 expanded blocks and six hours.",
   "workout_zwo_unsupported": "This workout contains unsupported targets or durations. Use timed cycling blocks with power, cadence or RPE targets.",
   "onboarding_connect_personal_connected": "Garmin is connected. You can manage syncing in Settings.",
-  "onboarding_connect_personal_subtitle": "Choose a connection. With Garmin Personal API, use your own key and choose which data to sync.",
+  "onboarding_connect_personal_subtitle": "Choose a connection. With Garmin Personal API, connect using your own key, then choose which data to sync in Settings → Connections.",
   "training_tags_title": "Session objectives",
   "training_tag_recovery": "Recovery",
   "training_tag_endurance": "Endurance",

@@ -3955,7 +3955,7 @@
   "workout_zwo_limit": "L’esportazione è limitata a 250 blocchi espansi e sei ore.",
   "workout_zwo_unsupported": "Questo allenamento contiene obiettivi o durate non supportati. Usa blocchi ciclistici a tempo con potenza, cadenza o RPE.",
   "onboarding_connect_personal_connected": "Garmin è connesso. Puoi gestire la sincronizzazione nelle impostazioni.",
-  "onboarding_connect_personal_subtitle": "Scegli una connessione. Con Garmin Personal API, usa la tua chiave e scegli quali dati sincronizzare.",
+  "onboarding_connect_personal_subtitle": "Scegli una connessione. Con Garmin Personal API, collegati con la tua chiave, poi scegli quali dati sincronizzare in Impostazioni → Connessioni.",
   "training_tags_title": "Obiettivi della sessione",
   "training_tag_recovery": "Recupero",
   "training_tag_endurance": "Resistenza",

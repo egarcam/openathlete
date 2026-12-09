@@ -3955,7 +3955,7 @@
   "workout_zwo_limit": "Eksport jest ograniczony do 250 rozwiniętych bloków i sześciu godzin.",
   "workout_zwo_unsupported": "Ten trening zawiera nieobsługiwane cele lub czasy. Użyj bloków kolarskich na czas z mocą, kadencją lub RPE.",
   "onboarding_connect_personal_connected": "Garmin jest połączony. Synchronizacją możesz zarządzać w ustawieniach.",
-  "onboarding_connect_personal_subtitle": "Wybierz połączenie. W Garmin Personal API użyj własnego klucza i wybierz dane do synchronizacji.",
+  "onboarding_connect_personal_subtitle": "Wybierz połączenie. Połącz Garmin Personal API własnym kluczem, a następnie wybierz dane do synchronizacji w Ustawienia → Połączenia.",
   "training_tags_title": "Cele treningu",
   "training_tag_recovery": "Regeneracja",
   "training_tag_endurance": "Wytrzymałość",

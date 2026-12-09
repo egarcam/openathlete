@@ -3955,7 +3955,7 @@
   "workout_zwo_limit": "De export is beperkt tot 250 uitgewerkte blokken en zes uur.",
   "workout_zwo_unsupported": "Deze training bevat niet-ondersteunde doelen of tijden. Gebruik fietsblokken op tijd met vermogen, cadans of RPE.",
   "onboarding_connect_personal_connected": "Garmin is verbonden. Je kunt de synchronisatie beheren in Instellingen.",
-  "onboarding_connect_personal_subtitle": "Kies een verbinding. Gebruik voor Garmin Personal API je eigen sleutel en kies welke gegevens je wilt synchroniseren.",
+  "onboarding_connect_personal_subtitle": "Kies een verbinding. Verbind Garmin Personal API met je eigen sleutel en kies daarna onder Instellingen → Verbindingen welke gegevens je wilt synchroniseren.",
   "training_tags_title": "Trainingsdoelen",
   "training_tag_recovery": "Herstel",
   "training_tag_endurance": "Uithoudingsvermogen",
