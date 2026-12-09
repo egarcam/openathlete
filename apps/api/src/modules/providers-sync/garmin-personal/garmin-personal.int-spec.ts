@@ -310,6 +310,56 @@ describe('Garmin Personal ownership and sync (PostgreSQL + HTTP)', () => {
     ).toBe(400);
     expect(metricJobs).toHaveLength(0);
   });
+
+  const history = { startDate: '2020-01-01', endDate: '2020-01-02' };
+  const healthResponses = () =>
+    client.get.mockImplementation(
+      async (
+        _credentials,
+        path: string,
+        params?: { date?: string; startDate?: string },
+      ) => {
+        const calendarDate =
+          params?.date ?? params?.startDate ?? path.split('/').at(-1);
+        if (path.includes('dailySleep'))
+          return {
+            dailySleepDTO: {
+              calendarDate,
+              sleepTimeSeconds: 24600,
+              deepSleepSeconds: 4680,
+              lightSleepSeconds: 16200,
+              remSleepSeconds: 3720,
+            },
+          };
+        if (path.includes('dailyHeartRate'))
+          return { calendarDate, restingHeartRate: 48 };
+        if (path.includes('bodyBattery'))
+          return [{ date: calendarDate, charged: 40, drained: 50 }];
+        if (path.includes('dailysummaries'))
+          return {
+            data: [{ calendarDate, movement: { steps: { value: 100 } } }],
+          };
+        return { hrvSummary: { calendarDate, lastNightAvg: 51 } };
+      },
+    );
+  const startHealth = async () => {
+    await service.connect(DELETED_USER_ID, { ...dto, metrics: true });
+    healthResponses();
+    await metrics.enqueue(DELETED_USER_ID, history);
+  };
+  it('requires separate wellness consent, authentication and ownership', async () => {
+    expect((await send('/metrics', 'GET', undefined, 0)).status).toBe(401);
+    await service.connect(DELETED_USER_ID, dto);
+    expect((await send('/metrics/sync', 'POST', history)).status).toBe(400);
+    expect(
+      (await send('/metrics/sync', 'POST', { ...history, athleteId: 2002 }))
+        .status,
+    ).toBe(400);
+    expect(
+      (await send('/metrics/sync', 'POST', history, COACH_USER_ID)).status,
+    ).toBe(400);
+    expect(metricJobs).toHaveLength(0);
+  });
   it('imports inclusive historical dates once, preserves manual values and refreshes only Garmin values', async () => {
     await startHealth();
     await prisma.athleteMetric.createMany({
