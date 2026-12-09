@@ -1512,6 +1512,9 @@ describe('Garmin Personal ownership and sync (PostgreSQL + HTTP)', () => {
     expect(await prisma.garminPersonalItem.count()).toBe(1);
   });
 
+  // Eight days exceeds the importer's seven-day limit. A timer longer than
+  // elapsed alone is accepted by current FIT validation, so it is not an
+  // invalid-recording fixture for quarantine tests.
   it('isolates a deterministic FIT failure and stops downloading it again with the same parser rule', async () => {
     await service.connect(DELETED_USER_ID, dto);
     client.activities.mockResolvedValue([
@@ -1523,7 +1526,7 @@ describe('Garmin Personal ownership and sync (PostgreSQL + HTTP)', () => {
         'cycling',
         'activity',
         id === '111' ? '2020-01-02T09:00:00Z' : '2020-01-03T09:00:00Z',
-        id === '111' ? 30 : 2,
+        id === '111' ? 8 * 86400 : 2,
       ),
     );
     await service.enqueue(DELETED_USER_ID, range);
@@ -1786,7 +1789,7 @@ describe('Garmin Personal ownership and sync (PostgreSQL + HTTP)', () => {
   it('permits a quarantined source to be reconsidered after a compatible parser rule version changes', async () => {
     await service.connect(DELETED_USER_ID, dto);
     client.download.mockResolvedValue(
-      activityZip('cycling', 'activity', '2020-01-02T09:00:00Z', 30),
+      activityZip('cycling', 'activity', '2020-01-02T09:00:00Z', 8 * 86400),
     );
     await service.enqueue(DELETED_USER_ID, range);
     await service.run(queuedJob());
