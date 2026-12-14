@@ -9,10 +9,10 @@ import { computeRecords } from '../helpers/record';
 import { isPlausibleRecord } from '../helpers/record-plausibility';
 
 /**
- * Bump when computeRecords changes: activities computed with an older
- * version are recomputed in the background (RecordsBackfillService).
+ * Bump when computeRecords or its plausibility filter changes: activities
+ * computed with an older version are recomputed in the background
+ * (RecordsBackfillService).
  */
-// The private instance already used v5 before upstream's sport eligibility rule.
 export const RECORDS_VERSION = 6;
 
 @Injectable()
