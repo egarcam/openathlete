@@ -39,7 +39,7 @@ curl -fsSL https://raw.githubusercontent.com/openathleteorg/openathlete/main/scr
 
 The [iPhone app](https://apps.apple.com/app/id6756783342) and the [Android app](https://play.google.com/store/apps/details?id=org.openathlete) start with the server configured when they were built. To connect to your own instance, choose **Change server** on the login screen or in Settings > Profile. Enter the HTTPS address of your web instance, such as `https://openathlete.example.org`; the app checks its `/api` endpoint. Changing servers signs you out and clears local app data. Choosing the server already in use keeps your session.
 
-For a self-hosted API, add the mobile WebView origin to `.env` while keeping your web address in the list: `CORS_ORIGINS=https://openathlete.example.org,https://localhost`. Restart the API after changing it. If you use a separate API host, the same origin list must be allowed there. The app's server check will report an unreachable server when CORS blocks it.
+The API always accepts the apps' origins (`capacitor://localhost` on iPhone, `https://localhost` on Android), so there is nothing to add to `CORS_ORIGINS` for them. On 1.12 and earlier, list both next to your web address: `CORS_ORIGINS=https://openathlete.example.org,capacitor://localhost,https://localhost`, then restart the API. The app's server check reports an unreachable server when CORS blocks it.
 
 ### Without the script
 
@@ -78,12 +78,14 @@ Leave a variable empty to disable the feature:
 | Transactional email (password reset, invitations) | `SMTP_*` and `EMAIL_FROM`, or `RESEND_API_KEY` (see below)  |
 | An email to you for each new account              | `SIGNUP_NOTIFICATION_EMAIL` (needs email)                  |
 | An "I'm looking for a coach" form for athletes without one, sent to you | `COACH_SEARCH_NOTIFY_EMAIL` (needs email)  |
+| An offer to coaches with a team to move it over with you, their requests and a note on each coach who signs up with a team sent to you | `MIGRATION_HELP_NOTIFY_EMAIL` (needs email) |
+| Organisation quote requests from a marketing site of yours (`POST /organisation-quote`), sent to you | `ORGANISATION_QUOTE_NOTIFY_EMAIL` (needs email) |
 | Device sync                                       | `STRAVA_*`, `GARMIN_*` (including `GARMIN_WEBHOOK_SECRET`), `POLAR_*`, `SUUNTO_*` |
 | Single sign-on (OpenID Connect)                   | `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, `OIDC_NAME`, `OIDC_AUTO_PROVISION` (see below) |
 | Images in notes and messages                      | `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_ENDPOINT` (see below) |
 | AI load estimation fallback for planned sessions  | `ENABLE_TRAINING_LOAD_ESTIMATION`                          |
 | Garmin Personal API (self-hosted personal use only) | `GARMIN_PERSONAL_API_ENABLED=true` (default: off) |
-| Activity weather from your own Open-Meteo or a proxy | `OPEN_METEO_BASE_URL`, serving `/v1/forecast` and `/v1/archive` (default: the public Open-Meteo) |
+| Activity weather from your own Open-Meteo or a proxy | `OPEN_METEO_BASE_URL`, serving `/v1/forecast` and `/v1/archive`; `OPEN_METEO_ARCHIVE_BASE_URL` when `/v1/archive` runs on another host (default: the public Open-Meteo) |
 | Billing                                           | `STRIPE_*` (not needed for self-hosting)                   |
 
 #### Email
@@ -185,7 +187,7 @@ AI features (workout generation and editing, post-activity questions, feedback a
   AI_MODEL_EVENT_MODIFICATION=anthropic/claude-sonnet-5-5
   ```
 
-  Without `AI_MODEL_DEFAULT`, every feature uses `openai/gpt-5.6-luna`, so `OPENAI_API_KEY` is enough. `AI_MODEL_EVENT_GENERATION`, `AI_MODEL_EVENT_MODIFICATION`, `AI_MODEL_POST_ACTIVITY_FEEDBACK`, `AI_MODEL_FEEDBACK_EXTRACTION`, `AI_MODEL_TRIMP_ESTIMATION` and `AI_MODEL_ACTIVITY_SUMMARY` override one feature. A feature whose model has no key configured is simply unavailable on the instance keys.
+  Without `AI_MODEL_DEFAULT`, every feature uses `openai/gpt-5.6-luna`, so `OPENAI_API_KEY` is enough. `AI_MODEL_EVENT_GENERATION`, `AI_MODEL_EVENT_MODIFICATION`, `AI_MODEL_POST_ACTIVITY_FEEDBACK`, `AI_MODEL_FEEDBACK_EXTRACTION`, `AI_MODEL_TRIMP_ESTIMATION`, `AI_MODEL_ACTIVITY_SUMMARY`, `AI_MODEL_TRAINING_INSIGHTS` (weekly review, session explanations, athlete digest), `AI_MODEL_PLAN_IMPORT` (plans read from a text or a screenshot: pick a model that accepts images) and `AI_MODEL_COACH_WRITING` (reply drafts, note suggestions) override one feature. A feature whose model has no key configured is simply unavailable on the instance keys.
 
 - **Who may use the instance keys**: `AI_HOSTED_ACCESS=everyone` (default without Stripe), `subscribers` (users whose plan includes AI), or `none`.
 - **Budget**: `AI_HOSTED_MONTHLY_BUDGET_USD` caps what each user may spend per month on the instance keys, in US dollars at the providers' prices, spread over the weeks: the allowance refills every Monday at midnight in the user's time zone. Calls are charged at their model's price (input and output tokens apart); a model the API does not know is charged like a flagship model. Once the week's allowance is used, features run only on the user's own key until the next Monday. Unset, usage is not limited. Users see the share they used in Settings > AI.

@@ -11,7 +11,7 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import { AuthGuard } from '@nestjs/passport';
 import { Test } from '@nestjs/testing';
 
-import { ApiEnvSchemaType } from '@openathlete/shared';
+import { ApiEnvSchemaType, SPORT_TYPE } from '@openathlete/shared';
 
 import { CoachActivityNoticeEvent } from '../../../events/coach-activity-notice.event';
 import {
@@ -167,6 +167,10 @@ describe('Garmin Personal ownership and sync (PostgreSQL + HTTP)', () => {
     prisma.garminPersonalConnection.findFirstOrThrow({
       where: { athlete: { userId: DELETED_USER_ID } },
     });
+  const personalActivities = () =>
+    prisma.eventActivity.count({
+      where: { externalId: { startsWith: 'garmin-personal:' } },
+    });
   const run = async (automatic?: boolean) => {
     const c = await connection();
     return service.run({
@@ -289,6 +293,13 @@ describe('Garmin Personal ownership and sync (PostgreSQL + HTTP)', () => {
           return {
             data: [{ calendarDate, movement: { steps: { value: 100 } } }],
           };
+        if (path.includes('maxmet'))
+          return [
+            {
+              generic: { calendarDate, vo2MaxValue: 58 },
+              cycling: { calendarDate, vo2MaxValue: 59 },
+            },
+          ];
         return { hrvSummary: { calendarDate, lastNightAvg: 51 } };
       },
     );
@@ -339,7 +350,7 @@ describe('Garmin Personal ownership and sync (PostgreSQL + HTTP)', () => {
       status: 'completed',
       days: 2,
       completed: 2,
-      result: { imported: 16, updated: 1, preserved: 1 },
+      result: { imported: 20, updated: 1, preserved: 1 },
     });
     const metric = (
       type: 'HR_REST' | 'HRV_LAST_NIGHT_AVG' | 'SLEEP_DURATION',
@@ -383,7 +394,7 @@ describe('Garmin Personal ownership and sync (PostgreSQL + HTTP)', () => {
     await metrics.enqueue(DELETED_USER_ID, history);
     for (const task of metricJobs.slice(2)) await metrics.run(task);
     expect(await metrics.status(DELETED_USER_ID)).toMatchObject({
-      result: { imported: 0, updated: 0, preserved: 18 },
+      result: { imported: 0, updated: 0, preserved: 22 },
     });
     expect(await prisma.athleteMetric.count()).toBe(count);
   });
@@ -627,12 +638,12 @@ describe('Garmin Personal ownership and sync (PostgreSQL + HTTP)', () => {
       await prisma.athleteMetric.count({
         where: { athleteId: 2001, date: new Date('2020-01-01') },
       }),
-    ).toBe(3);
+    ).toBe(5);
     expect(
       await prisma.athleteMetric.count({
         where: { athleteId: 2001, date: new Date('2020-01-02') },
       }),
-    ).toBe(9);
+    ).toBe(11);
   });
   it('keeps rate-limited days queued, resumes idempotently and marks exhausted failures', async () => {
     await startHealth();
@@ -1056,6 +1067,45 @@ describe('Garmin Personal ownership and sync (PostgreSQL + HTTP)', () => {
       expect((await connection()).status).toBe('completed');
     },
   );
+  it('leaves out the sports of its filter until the filter changes, deleting nothing', async () => {
+    await service.connect(DELETED_USER_ID, {
+      ...dto,
+      excludedSports: [SPORT_TYPE.CYCLING],
+    });
+    expect(await run()).toMatchObject({ imported: 0, filtered: 1, skipped: 0 });
+    expect(await personalActivities()).toBe(0);
+    // The receipt keeps the next sync from downloading it again
+    expect(await run()).toMatchObject({ imported: 0, filtered: 1 });
+    expect(client.download).toHaveBeenCalledTimes(1);
+
+    // Changing another preference keeps the receipt
+    const kept = await service.preferences(DELETED_USER_ID, {
+      activities: true,
+      automatic: true,
+      excludedSports: [SPORT_TYPE.CYCLING],
+    });
+    expect(kept.preferences.excludedSports).toEqual([SPORT_TYPE.CYCLING]);
+    expect(await run()).toMatchObject({ filtered: 1 });
+    expect(client.download).toHaveBeenCalledTimes(1);
+
+    // Taken off the filter, the ride comes in with the next sync
+    await service.preferences(DELETED_USER_ID, {
+      activities: true,
+      automatic: true,
+      excludedSports: [],
+    });
+    expect(await run()).toMatchObject({ imported: 1, filtered: 0 });
+    expect(await personalActivities()).toBe(1);
+
+    // Excluded again, what was imported stays
+    await service.preferences(DELETED_USER_ID, {
+      activities: true,
+      automatic: true,
+      excludedSports: [SPORT_TYPE.CYCLING],
+    });
+    expect(await run()).toMatchObject({ matched: 1, filtered: 0 });
+    expect(await personalActivities()).toBe(1);
+  });
   it('keeps malformed/truncated archives retryable without a permanent receipt', async () => {
     await service.connect(DELETED_USER_ID, dto);
     client.download
@@ -1510,6 +1560,26 @@ describe('Garmin Personal ownership and sync (PostgreSQL + HTTP)', () => {
       result: { imported: 1, matched: 0 },
     });
     expect(await prisma.garminPersonalItem.count()).toBe(1);
+  });
+
+  it('keeps sport-filtered receipts out of the durable import incidents', async () => {
+    await service.connect(DELETED_USER_ID, {
+      ...dto,
+      excludedSports: [SPORT_TYPE.CYCLING],
+    });
+    await service.enqueue(DELETED_USER_ID, range);
+    expect(await service.run(queuedJob())).toMatchObject({
+      imported: 0,
+      filtered: 1,
+      skipped: 0,
+    });
+    expect(
+      (await service.importHistory(DELETED_USER_ID)).tasks[0],
+    ).toMatchObject({
+      status: 'completed',
+      result: { filtered: 1, skipped: 0 },
+      incidents: [],
+    });
   });
 
   // Eight days exceeds the importer's seven-day limit. A timer longer than

@@ -1,7 +1,10 @@
 import { Button } from '@/components/ui/button';
+import { ChoiceChip } from '@/components/ui/choice-chip';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import { m } from '@/paraglide/messages';
+import { TOOL_LABELS } from '@/utils/coach-tool';
 import { sportTypeLabelMap } from '@/utils/label-map/core/sport-type.label-map';
 import { cn } from '@/utils/shadcn';
 import { motion } from 'framer-motion';
@@ -11,8 +14,11 @@ import { type ReactNode, useState } from 'react';
 import {
   ACQUISITION_SOURCES,
   AcquisitionSource,
+  COACH_CURRENT_TOOLS,
   COACH_TEAM_SIZES,
+  CoachCurrentTool,
   CoachTeamSize,
+  MAX_BULK_INVITATIONS,
   ONBOARDING_SPORTS,
   SPORT_TYPE,
   TARGET_RACE_DISTANCES,
@@ -20,11 +26,13 @@ import {
   TrainingGoal,
   WEEKLY_TRAINING_HOURS,
   WeeklyTrainingHours,
+  parseEmailList,
 } from '@openathlete/shared';
 
 import {
   AI_ASSISTANTS,
   type AiAssistant,
+  type CoachStart,
   type OnboardingRole,
   isEmail,
 } from './onboarding-flow';
@@ -97,34 +105,6 @@ export function ChoiceCard({
         )}
       </span>
       {selected && <Check className="text-primary size-5 shrink-0" />}
-    </button>
-  );
-}
-
-/** A small answer among several, single or multiple choice */
-export function ChoiceChip({
-  label,
-  selected,
-  onToggle,
-}: {
-  label: string;
-  selected: boolean;
-  onToggle: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={selected}
-      onClick={onToggle}
-      className={cn(
-        'min-h-11 rounded-full border-[1.5px] px-4 text-sm font-medium transition-colors',
-        'focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px]',
-        selected
-          ? 'border-primary bg-primary text-primary-foreground'
-          : 'border-border bg-background hover:border-ring',
-      )}
-    >
-      {label}
     </button>
   );
 }
@@ -205,6 +185,90 @@ export function TeamStep({
             onSelect={() => onSelect(size)}
           />
         ))}
+      </div>
+    </>
+  );
+}
+
+export function CurrentToolStep({
+  tool,
+  onSelect,
+}: {
+  tool: CoachCurrentTool | null;
+  onSelect: (tool: CoachCurrentTool) => void;
+}) {
+  return (
+    <>
+      <StepHeader title={m.onboarding_tool_title()} />
+      <div className="grid gap-2 sm:grid-cols-2">
+        {COACH_CURRENT_TOOLS.map((item) => (
+          <ChoiceCard
+            key={item}
+            title={TOOL_LABELS[item]()}
+            selected={tool === item}
+            onSelect={() => onSelect(item)}
+          />
+        ))}
+      </div>
+    </>
+  );
+}
+
+export function StartStep({
+  start,
+  withTeam,
+  onSelect,
+}: {
+  start: CoachStart | null;
+  /** The instance's team takes migration requests (hosted only) */
+  withTeam: boolean;
+  onSelect: (start: CoachStart) => void;
+}) {
+  const choices: { start: CoachStart; title: string; description: string }[] = [
+    {
+      start: 'IMPORT',
+      title: m.onboarding_start_import_title(),
+      description: m.onboarding_start_import_desc(),
+    },
+    ...(withTeam
+      ? [
+          {
+            start: 'WITH_TEAM' as const,
+            title: m.onboarding_start_with_team_title(),
+            description: m.onboarding_start_with_team_desc(),
+          },
+        ]
+      : []),
+    {
+      start: 'TRIAL',
+      title: m.onboarding_start_trial_title(),
+      description: m.onboarding_start_trial_desc(),
+    },
+  ];
+  return (
+    <>
+      <StepHeader title={m.onboarding_start_title()} />
+      <div className="flex flex-col gap-2">
+        {choices.map((choice) => (
+          <ChoiceCard
+            key={choice.start}
+            title={choice.title}
+            description={choice.description}
+            selected={start === choice.start}
+            onSelect={() => onSelect(choice.start)}
+          />
+        ))}
+      </div>
+      <div className="bg-secondary text-muted-foreground flex flex-col gap-2 rounded-xl p-4 text-sm leading-relaxed">
+        <p>{m.onboarding_start_note()}</p>
+        {withTeam && (
+          <>
+            <p>{m.onboarding_start_note_help()}</p>
+            <p className="text-foreground font-medium">
+              {m.onboarding_start_signature()}
+            </p>
+          </>
+        )}
       </div>
     </>
   );
@@ -298,6 +362,65 @@ export function EmailListInput({
             </li>
           ))}
         </ul>
+      )}
+    </div>
+  );
+}
+
+/** A whole list at once, pasted from a spreadsheet or an email */
+export function EmailPasteInput({
+  id,
+  emails,
+  onChange,
+}: {
+  id: string;
+  emails: string[];
+  onChange: (emails: string[]) => void;
+}) {
+  const [text, setText] = useState(emails.join('\n'));
+  const { valid, invalid } = parseEmailList(text);
+
+  return (
+    <div className="flex flex-col gap-2">
+      <Label htmlFor={id}>{m.invite_athletes_emails_label()}</Label>
+      <p className="text-muted-foreground text-sm">
+        {m.invite_athletes_emails_hint()}
+      </p>
+      <Textarea
+        id={id}
+        rows={6}
+        autoComplete="off"
+        autoCapitalize="none"
+        spellCheck={false}
+        placeholder={m.invite_athletes_emails_placeholder()}
+        value={text}
+        onChange={(event) => {
+          setText(event.target.value);
+          onChange(
+            parseEmailList(event.target.value).valid.slice(
+              0,
+              MAX_BULK_INVITATIONS,
+            ),
+          );
+        }}
+        className="max-h-[40vh] min-h-32 text-base md:text-sm"
+      />
+      {text.trim() !== '' && (
+        <div className="flex flex-col gap-1 text-sm" aria-live="polite">
+          <p className="font-medium">
+            {m.invite_athletes_valid_count({ count: valid.length })}
+          </p>
+          {valid.length > MAX_BULK_INVITATIONS && (
+            <p className="text-destructive">
+              {m.invite_athletes_too_many({ max: MAX_BULK_INVITATIONS })}
+            </p>
+          )}
+          {invalid.length > 0 && (
+            <p className="text-destructive break-all">
+              {m.invite_athletes_invalid({ emails: invalid.join(', ') })}
+            </p>
+          )}
+        </div>
       )}
     </div>
   );
@@ -515,6 +638,7 @@ const SOURCE_LABELS: Record<AcquisitionSource, () => string> = {
   COACH_OR_FRIEND: m.onboarding_acquisition_coach_or_friend,
   DISCORD: m.onboarding_acquisition_discord,
   YOUTUBE: m.onboarding_acquisition_youtube,
+  INSTAGRAM: m.onboarding_acquisition_instagram,
   OTHER: m.onboarding_acquisition_other,
 };
 

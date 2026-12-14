@@ -105,7 +105,8 @@ public class AppleHealthPlugin: CAPPlugin, CAPBridgedPlugin {
       default: return nil
       }
     }()
-    async let heartRate = samples(.heartRate, unit: HKUnit.count().unitDivided(by: .minute()), in: workout)
+    async let heartRate = samples(
+      .heartRate, unit: HKUnit.count().unitDivided(by: .minute()), in: workout, anySource: true)
     async let distance = distanceSamples(distanceType, workout)
     async let power = powerSamples(workout)
     async let cadence = cadenceSamples(workout)
@@ -148,6 +149,7 @@ public class AppleHealthPlugin: CAPPlugin, CAPBridgedPlugin {
     let start: Date
     let end: Date
     let value: Double
+    var source = ""
   }
 
   struct Series {
@@ -160,28 +162,76 @@ public class AppleHealthPlugin: CAPPlugin, CAPBridgedPlugin {
 
   /// The workout's own samples, else those its app recorded during it: the
   /// iPhone and the Watch both count distance, and only one may be kept.
-  private func samples(_ id: HKQuantityTypeIdentifier, unit: HKUnit, in workout: HKWorkout) async -> [Sample] {
+  /// Heart rate (`anySource`) falls back to the source that wrote the most
+  /// samples during the workout: when a third-party app records it, the
+  /// Watch saves heart rate under its own source, not tied to the workout.
+  private func samples(
+    _ id: HKQuantityTypeIdentifier, unit: HKUnit, in workout: HKWorkout, anySource: Bool = false
+  ) async -> [Sample] {
     let own = await query(id, unit: unit, HKQuery.predicateForObjects(from: workout))
     if !own.isEmpty { return own }
+    let during = HKQuery.predicateForSamples(withStart: workout.startDate, end: workout.endDate, options: [])
+    if anySource {
+      let all = await query(id, unit: unit, during)
+      let counts = Dictionary(grouping: all, by: \.source).mapValues(\.count)
+      guard let source = counts.max(by: { $0.value < $1.value })?.key else { return [] }
+      return all.filter { $0.source == source }
+    }
     return await query(
       id, unit: unit,
       NSCompoundPredicate(andPredicateWithSubpredicates: [
-        HKQuery.predicateForSamples(withStart: workout.startDate, end: workout.endDate, options: []),
-        HKQuery.predicateForObjects(from: [workout.sourceRevision.source]),
+        during, HKQuery.predicateForObjects(from: [workout.sourceRevision.source]),
       ]))
   }
 
   private func query(_ id: HKQuantityTypeIdentifier, unit: HKUnit, _ predicate: NSPredicate) async -> [Sample] {
     guard let type = HKObjectType.quantityType(forIdentifier: id) else { return [] }
-    return await withCheckedContinuation { continuation in
+    let found: [HKQuantitySample] = await withCheckedContinuation { continuation in
       let query = HKSampleQuery(
         sampleType: type, predicate: predicate, limit: HKObjectQueryNoLimit,
         sortDescriptors: [NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: true)]
       ) { _, results, _ in
-        continuation.resume(
-          returning: ((results as? [HKQuantitySample]) ?? []).map {
-            Sample(start: $0.startDate, end: $0.endDate, value: $0.quantity.doubleValue(for: unit))
-          })
+        continuation.resume(returning: (results as? [HKQuantitySample]) ?? [])
+      }
+      store.execute(query)
+    }
+    var samples: [Sample] = []
+    for sample in found {
+      let whole = Sample(
+        start: sample.startDate, end: sample.endDate, value: sample.quantity.doubleValue(for: unit),
+        source: sample.sourceRevision.source.bundleIdentifier)
+      guard sample.count > 1 else {
+        samples.append(whole)
+        continue
+      }
+      let parts = await quantities(of: sample, type: type, unit: unit)
+      samples += parts.isEmpty ? [whole] : parts
+    }
+    return samples.sorted { $0.start < $1.start }
+  }
+
+  /// The values of a series sample. Workout apps save heart rate (and
+  /// distance, power, cadence) as series spanning minutes; read whole, each
+  /// gave one value at its start, most track points went without heart rate
+  /// and the instance dropped the channel as too sparse (#270).
+  private func quantities(of sample: HKQuantitySample, type: HKQuantityType, unit: HKUnit) async -> [Sample] {
+    let source = sample.sourceRevision.source.bundleIdentifier
+    return await withCheckedContinuation { continuation in
+      var parts: [Sample] = []
+      var finished = false
+      let query = HKQuantitySeriesSampleQuery(
+        quantityType: type, predicate: HKQuery.predicateForObject(with: sample.uuid)
+      ) { _, quantity, interval, _, done, error in
+        guard !finished else { return }
+        if let quantity = quantity, let interval = interval {
+          parts.append(
+            Sample(
+              start: interval.start, end: interval.end, value: quantity.doubleValue(for: unit), source: source))
+        }
+        if done || error != nil {
+          finished = true
+          continuation.resume(returning: parts)
+        }
       }
       store.execute(query)
     }
@@ -220,7 +270,7 @@ public class AppleHealthPlugin: CAPPlugin, CAPBridgedPlugin {
 
   /// Points past this many are thinned out: the API takes 100,000.
   static let maxPoints = 50_000
-  /// A sensor value older than this is no longer shown on later points.
+  /// A sensor value is no longer shown on points this long after its sample ends.
   static let holdSeconds: TimeInterval = 60
 
   /// The workout as one TCX lap: timer time (pauses excluded), distance and
@@ -281,7 +331,7 @@ public class AppleHealthPlugin: CAPPlugin, CAPBridgedPlugin {
         index, samples -> Double? in
         while cursors[index] + 1 < samples.count && samples[cursors[index] + 1].start <= time { cursors[index] += 1 }
         guard let sample = samples.indices.contains(cursors[index]) ? samples[cursors[index]] : nil,
-          sample.start <= time, time.timeIntervalSince(sample.start) <= holdSeconds
+          sample.start <= time, time.timeIntervalSince(sample.end) <= holdSeconds
         else { return nil }
         return sample.value
       }

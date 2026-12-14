@@ -17,7 +17,9 @@ export interface UploadedFile {
  * a Strava archive's gzipped recordings take three to four times their size
  */
 export const ARCHIVE_LIMITS = {
-  files: 50_000,
+  // A Garmin export of a few years holds 90,000: one small FIT per day of
+  // monitoring, next to the recordings
+  files: 500_000,
   /** Total uncompressed bytes */
   bytes: 4 * 1024 * 1024 * 1024,
   /** Zips inside zips */
@@ -91,7 +93,14 @@ export function* expandFiles(
       if (isNoise(entry.name)) continue;
       // Checked before inflating: the header's size is what it would take
       count(budget, 0, entry.size);
-      const bytes = entry.read();
+      let bytes: Buffer;
+      try {
+        bytes = entry.read();
+      } catch {
+        // One damaged entry (a truncated download) must not lose the rest:
+        // it goes on empty, and the adapter reports it as unreadable
+        bytes = Buffer.alloc(0);
+      }
       budget.bytes -= entry.size;
       yield* expandFiles(
         [{ path: `${file.path}/${entry.name}`, bytes }],

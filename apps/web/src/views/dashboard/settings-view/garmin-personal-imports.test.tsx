@@ -48,6 +48,7 @@ const task = (): GarminPersonalImportTask => ({
     imported: 1,
     matched: 0,
     skipped: 0,
+    filtered: 0,
     failed: 0,
     pending: 0,
     needsReview: 0,

@@ -12,7 +12,8 @@ import { isPlausibleRecord } from '../helpers/record-plausibility';
  * Bump when computeRecords changes: activities computed with an older
  * version are recomputed in the background (RecordsBackfillService).
  */
-export const RECORDS_VERSION = 5;
+// The private instance already used v5 before upstream's sport eligibility rule.
+export const RECORDS_VERSION = 6;
 
 @Injectable()
 export class ActivityRecordsService {
@@ -36,6 +37,7 @@ export class ActivityRecordsService {
             uncompressActivityStream(
               activity.stream as CompressedActivityStream,
             ),
+            activity.sport,
           ).filter((record) => isPlausibleRecord(record, activity.sport))
         : [];
 

@@ -145,6 +145,7 @@ describe('AccountDeletionService (PostgreSQL)', () => {
       ai_credential: 1,
       ai_model_preference: 1,
       ai_custom_instruction: 1,
+      ai_insight: 1,
       oauth_client: 1,
       mcp_grant: 1,
       mcp_token: 1,
@@ -153,6 +154,10 @@ describe('AccountDeletionService (PostgreSQL)', () => {
       message: 1,
       lifecycle_email: 1,
       custom_exercise: 1,
+      // The coach's measure stays, without the deleted athlete's value
+      custom_metric: 1,
+      // The coach's bulk entry stays, without the deleted athlete's cell
+      metric_batch: 1,
       coach_note: 1,
       coach_notebook: 1,
       stored_file: 1,

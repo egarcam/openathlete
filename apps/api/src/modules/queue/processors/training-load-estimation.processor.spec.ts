@@ -86,6 +86,18 @@ function setup(foundEvent = event()) {
 }
 
 describe('TrainingLoadEstimationProcessor', () => {
+  it('ends quietly when the session was deleted before the job ran', async () => {
+    const { processor, prisma, calendar } = setup(null as never);
+
+    await expect(processor.process(job())).resolves.toMatchObject({
+      success: true,
+      trimp: null,
+    });
+
+    expect(prisma.eventTraining.update).not.toHaveBeenCalled();
+    expect(calendar.notifyTrainingLoadEstimationFailed).not.toHaveBeenCalled();
+  });
+
   it('persists a deterministic estimate without resolving AI', async () => {
     const { processor, prisma, resolver, ai, calendar } = setup(
       event({
@@ -112,6 +124,49 @@ describe('TrainingLoadEstimationProcessor', () => {
       10,
       30,
       expect.any(Number),
+    );
+  });
+
+  it('reads a pace workout itself, reading the paces among the metrics', async () => {
+    const { processor, prisma, resolver } = setup(
+      event({
+        steps: [
+          {
+            durationType: 'DISTANCE',
+            durationValue: 1000,
+            targets: [
+              { targetType: 'PACE', targetValue: 0.9, metricType: 'VMA' },
+            ],
+          },
+        ],
+        metrics: [
+          { type: MetricType.HR_MAX, value: 190 },
+          { type: MetricType.HR_REST, value: 50 },
+          { type: MetricType.VMA, value: 20 },
+        ],
+      }),
+    );
+
+    await expect(processor.process(job())).resolves.toMatchObject({
+      method: 'WORKOUT_PACE_TARGETS',
+    });
+    expect(resolver.tryResolveForAthlete).not.toHaveBeenCalled();
+    expect(prisma.event.findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({
+        include: expect.objectContaining({
+          athlete: expect.objectContaining({
+            include: expect.objectContaining({
+              metrics: expect.objectContaining({
+                where: {
+                  type: {
+                    in: expect.arrayContaining(['VMA', 'PACE_THRESHOLD']),
+                  },
+                },
+              }),
+            }),
+          }),
+        }),
+      }),
     );
   });
 

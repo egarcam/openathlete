@@ -27,12 +27,22 @@ export const accountFixtureSql = [
   `INSERT INTO training_zone_value (min, max, training_zone_id, updated_at) VALUES (100, 130, 2201, ${now})`,
   `INSERT INTO equipment (equipment_id, name, type, athlete_id, updated_at) VALUES (2101, 'Shoes', 'SHOE', 2001, ${now})`,
   `INSERT INTO provider_account (provider, access_token, athlete_id, updated_at) VALUES ('GARMIN', 'token', 2001, ${now})`,
+  `INSERT INTO provider_skipped_import (provider_account_id, external_id, sport) SELECT provider_account_id, 'skipped-walk', 'WALK' FROM provider_account WHERE athlete_id = 2001`,
   `INSERT INTO athlete_injury (location, pain_score, context, status, athlete_id, updated_at) VALUES ('knee', 0.3, 'ctx', 'STABLE', 2001, ${now})`,
 
   // Coaching relationships and invitations, in both directions
   `INSERT INTO coach_athlete (user_id, athlete_id, updated_at) VALUES (1002, 2001, ${now}), (1001, 2002, ${now})`,
   `INSERT INTO coach_invitation (email, coach_user_id, athlete_user_id, updated_at) VALUES ('athlete@example.com', 1002, 1001, ${now}), ('coach@example.com', 1001, 1002, ${now})`,
   `INSERT INTO athlete_invitation (email, user_id, updated_at) VALUES ('friend@example.com', 1001, ${now})`,
+  // Automatic alerts, the deleted user as athlete and as coach
+  `INSERT INTO coach_monitoring_episode (metric_key, level, started_on, coach_user_id, athlete_id, updated_at) VALUES ('HRV_LAST_NIGHT_AVG', 'ALERT', '2026-01-01', 1002, 2001, ${now}), ('HR_REST', 'ALERT', '2026-01-01', 1001, 2002, ${now})`,
+  `INSERT INTO coach_monitoring_check (coach_user_id, athlete_id) VALUES (1002, 2001), (1001, 2002)`,
+  // Measures each defined as a coach, with values of the other's athlete;
+  // the athlete typed the coach's one in themselves
+  `INSERT INTO custom_metric (custom_metric_id, name, coach_user_id, updated_at) VALUES (2601, 'Grip', 1002, ${now}), (2602, 'Jump', 1001, ${now})`,
+  `INSERT INTO custom_metric_value (date, value, custom_metric_id, athlete_id, entered_by_user_id, updated_at) VALUES ('2026-01-01', 40, 2601, 2001, 1001, ${now}), ('2026-01-01', 30, 2602, 2002, 1001, ${now})`,
+  `INSERT INTO metric_batch (metric_batch_id, coach_user_id, date) VALUES (2701, 1002, '2026-01-01'), (2702, 1001, '2026-01-01')`,
+  `INSERT INTO metric_batch_entry (metric_batch_id, athlete_id, key, value) VALUES (2701, 2001, 'WEIGHT', 60), (2702, 2002, 'WEIGHT', 70)`,
 
   // A demo athlete the deleted user added from their coach dashboard
   `INSERT INTO "user" (user_id, email, password, first_name, last_name, demo_owner_id, updated_at) VALUES (1009, 'demo-fixture@demo.invalid', '', 'Alex', '(demo)', 1001, ${now})`,
@@ -143,6 +153,7 @@ export const accountFixtureSql = [
   `INSERT INTO ai_credential (ai_credential_id, provider, label, encrypted_api_key, api_key_hint, user_id, updated_at) VALUES (7001, 'openai', 'OpenAI', 'v1:a:b:c', '••••1234', 1001, ${now}), (7002, 'anthropic', 'Anthropic', 'v1:a:b:c', '••••5678', 1002, ${now})`,
   `INSERT INTO ai_model_preference (task, model_id, user_id, ai_credential_id, updated_at) VALUES ('DEFAULT', 'gpt-5.1', 1001, 7001, ${now}), ('DEFAULT', 'claude-sonnet-4-5', 1002, 7002, ${now})`,
   `INSERT INTO ai_custom_instruction (task, instructions, user_id, updated_at) VALUES ('EVENT_GENERATION', 'Warm up in zone 1', 1001, ${now}), ('ACTIVITY_SUMMARY', 'Comment on the cadence', 1002, ${now})`,
+  `INSERT INTO ai_insight (kind, status, subject_key, result, user_id, athlete_id, updated_at) VALUES ('WEEKLY_REVIEW', 'READY', 'week:2026-12-07', '{"headline":"A steady week"}', 1001, 2001, ${now}), ('WEEKLY_REVIEW', 'READY', 'week:2026-12-07', '{"headline":"A big week"}', 1002, 2002, ${now})`,
 
   // AI agents connected through MCP: an OAuth client both users approved,
   // and a personal token. The client and the coach's access must survive.

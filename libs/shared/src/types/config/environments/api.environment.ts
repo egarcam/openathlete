@@ -396,6 +396,24 @@ export const ApiEnvSchema = z
         'Receives the "I\'m looking for a coach" requests of athletes; unset hides the form (optional, needs email)',
       ),
 
+    // Where the hosted instance receives the quote requests of its website
+    ORGANISATION_QUOTE_NOTIFY_EMAIL: z
+      .string()
+      .email('ORGANISATION_QUOTE_NOTIFY_EMAIL must be a valid email address')
+      .optional()
+      .describe(
+        'Receives the Organisation quote requests sent from the website; unset answers them with 503 (optional, needs email)',
+      ),
+
+    // Where the hosted instance hears about coaches who want help moving over
+    MIGRATION_HELP_NOTIFY_EMAIL: z
+      .string()
+      .email('MIGRATION_HELP_NOTIFY_EMAIL must be a valid email address')
+      .optional()
+      .describe(
+        'Receives the requests of coaches who want help moving their team from another tool; unset hides the offer (optional, needs email)',
+      ),
+
     // AI Services (optional)
     OPENAI_API_KEY: z
       .string()
@@ -521,6 +539,22 @@ export const ApiEnvSchema = z
       .describe(
         'AI model for the summary of an activity (e.g. anthropic/claude-haiku-5-5)',
       ),
+    AI_MODEL_TRAINING_INSIGHTS: z
+      .string()
+      .optional()
+      .describe(
+        'Instance model for the weekly review, session explanations and athlete digests',
+      ),
+    AI_MODEL_PLAN_IMPORT: z
+      .string()
+      .optional()
+      .describe(
+        'Instance model reading a pasted plan or its screenshot into sessions; it must accept images',
+      ),
+    AI_MODEL_COACH_WRITING: z
+      .string()
+      .optional()
+      .describe('Instance model drafting coach replies and note suggestions'),
 
     // Redis
     REDIS_URL: z
@@ -546,7 +580,15 @@ export const ApiEnvSchema = z
       .url('OPEN_METEO_BASE_URL must be a URL')
       .optional()
       .describe(
-        'Open-Meteo to ask for activity weather instead of the public api.open-meteo.com and archive-api.open-meteo.com: a self-hosted Open-Meteo, a proxy, or the fake in the E2E stack. Serves both /v1/forecast and /v1/archive',
+        'Open-Meteo to ask for activity weather instead of the public api.open-meteo.com and archive-api.open-meteo.com: a self-hosted Open-Meteo, a proxy, or the fake in the E2E stack. Serves /v1/forecast, and /v1/archive unless OPEN_METEO_ARCHIVE_BASE_URL is set',
+      ),
+
+    OPEN_METEO_ARCHIVE_BASE_URL: z
+      .string()
+      .url('OPEN_METEO_ARCHIVE_BASE_URL must be a URL')
+      .optional()
+      .describe(
+        'Open-Meteo to ask for past weather (/v1/archive) when it runs on another host than OPEN_METEO_BASE_URL. Unset, archive requests go to OPEN_METEO_BASE_URL, or to the public archive-api.open-meteo.com',
       ),
 
     // Stripe (optional, required for subscription features)

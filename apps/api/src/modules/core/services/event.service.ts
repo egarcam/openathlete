@@ -21,7 +21,6 @@ import {
   EventNote,
   EventTraining,
   EventType,
-  MetricType,
   Prisma,
 } from '@openathlete/database';
 import {
@@ -51,6 +50,7 @@ import {
 } from 'src/events';
 import { CaslAbilityFactory } from 'src/modules/auth';
 import { AuthUser } from 'src/modules/auth/decorators/user.decorator';
+import { readableAthleteIds } from 'src/modules/auth/services/casl-ability.factory';
 import { accessibleBy } from 'src/modules/auth/services/casl-prisma';
 import { CalendarWebSocketService } from 'src/modules/calendar/services/calendar-websocket.service';
 import { MessageThreadService } from 'src/modules/messages/services/message-thread.service';
@@ -73,6 +73,7 @@ import {
 } from '../helpers/activity-stream';
 import { OWN_SESSION, resolveStepsOrRefuse } from '../helpers/athlete-targets';
 import {
+  PLANNED_LOAD_METRICS,
   PlannedWorkoutStep,
   estimatePlannedSessionTrimp,
   getHeartRateProfile,
@@ -154,6 +155,7 @@ export class EventService {
             | 'recordsVersion'
             | 'gapVersion'
             | 'intensityVersion'
+            | 'loadBucketingVersion'
             | 'intensitySeconds'
             | 'efficiencyFactor'
             | 'decouplingPercent'
@@ -252,9 +254,7 @@ export class EventService {
       where: {
         AND: [
           accessibleBy(ability, 'read').Event,
-          {
-            athleteId: { not: null },
-          },
+          { athleteId: { in: readableAthleteIds(user) } },
           {
             type: EVENT_TYPE.COMPETITION,
           },
@@ -284,6 +284,7 @@ export class EventService {
       where: {
         AND: [
           accessibleBy(ability, 'read').Event,
+          { athleteId: { in: readableAthleteIds(user) } },
           { type: EVENT_TYPE.ACTIVITY },
           { name: { contains: text, mode: 'insensitive' } },
         ],
@@ -618,19 +619,11 @@ export class EventService {
           }
         : {};
 
-    // The athletes the rules let the user read. Templates have no athlete, so
-    // this keeps the same events, but lets PostgreSQL use the athlete index:
-    // with only the rules' OR, it scanned the whole table (0.3 s a call)
-    const athleteIds = [
-      ...(user.athlete ? [user.athlete.athleteId] : []),
-      ...(user.coachAthletes ?? []).map(({ athleteId }) => athleteId),
-    ];
-
     return this.prisma.event.findMany({
       where: {
         AND: [
           accessibleBy(ability, 'read').Event,
-          { athleteId: { in: athleteIds } },
+          { athleteId: { in: readableAthleteIds(user) } },
           // Implied by every case of the range: bounds the index scan
           startDate && endDate ? { startDate: { lte: endDate } } : {},
           dateFilter,
@@ -824,8 +817,9 @@ export class EventService {
   /**
    * Computes the deterministic training load for a planned session upon creation
    * or update. If deterministic estimation is not possible (e.g. structured
-   * workout with pace/power/distance steps), enqueues an AI estimation job if
-   * the session is in the future.
+   * workout with power or open steps, or paces without the athlete's VMA or
+   * threshold pace), enqueues an AI estimation job if the session is in the
+   * future.
    */
   async computeAndApplyPlannedTrainingLoad(
     eventId: number,
@@ -834,7 +828,7 @@ export class EventService {
     isFuture: boolean,
   ): Promise<number | null> {
     try {
-      const [event, hrMax, hrRest, hrThreshold] = await Promise.all([
+      const [event, latest] = await Promise.all([
         this.prisma.event.findUnique({
           where: { eventId },
           include: {
@@ -868,18 +862,14 @@ export class EventService {
             },
           },
         }),
-        this.prisma.athleteMetric.findFirst({
-          where: { athleteId, type: MetricType.HR_MAX },
-          orderBy: { date: 'desc' },
-        }),
-        this.prisma.athleteMetric.findFirst({
-          where: { athleteId, type: MetricType.HR_REST },
-          orderBy: { date: 'desc' },
-        }),
-        this.prisma.athleteMetric.findFirst({
-          where: { athleteId, type: MetricType.HR_THRESHOLD },
-          orderBy: { date: 'desc' },
-        }),
+        Promise.all(
+          PLANNED_LOAD_METRICS.map((type) =>
+            this.prisma.athleteMetric.findFirst({
+              where: { athleteId, type },
+              orderBy: { date: 'desc' },
+            }),
+          ),
+        ),
       ]);
 
       if (!event?.training || !event.athlete) {
@@ -887,15 +877,10 @@ export class EventService {
       }
 
       const profile = getHeartRateProfile(
-        [
-          ...(hrMax ? [{ type: MetricType.HR_MAX, value: hrMax.value }] : []),
-          ...(hrRest
-            ? [{ type: MetricType.HR_REST, value: hrRest.value }]
-            : []),
-          ...(hrThreshold
-            ? [{ type: MetricType.HR_THRESHOLD, value: hrThreshold.value }]
-            : []),
-        ],
+        PLANNED_LOAD_METRICS.flatMap((type, index) => {
+          const metric = latest[index];
+          return metric ? [{ type, value: metric.value }] : [];
+        }),
         event.athlete.user.gender,
       );
 
@@ -2074,6 +2059,7 @@ export class EventService {
         | 'recordsVersion'
         | 'gapVersion'
         | 'intensityVersion'
+        | 'loadBucketingVersion'
         | 'intensitySeconds'
         | 'efficiencyFactor'
         | 'decouplingPercent'

@@ -15,7 +15,11 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import { InvitationStatus } from '@openathlete/database';
 import {
   ApiEnvSchemaType,
+  BillingInterval,
   DEMO_ATHLETE_NOT_ALLOWED,
+  FREE_PLAN_MAX_ATHLETES,
+  Offer,
+  tierPrices,
 } from '@openathlete/shared';
 
 import { isDemoEmail } from 'src/common/utils/demo-athlete';
@@ -153,6 +157,7 @@ export class CoachInvitationService {
           params: {
             athleteName: `${athleteUser.firstName} ${athleteUser.lastName}`,
             url: invitationUrl,
+            freeAthletes: this.billingEnabled() ? FREE_PLAN_MAX_ATHLETES : null,
           },
         }),
       );
@@ -214,6 +219,17 @@ export class CoachInvitationService {
           params: {
             athleteName: `${athleteUser.firstName} ${athleteUser.lastName}`,
             url: invitationUrl,
+            pricing: this.billingEnabled()
+              ? {
+                  freeAthletes: FREE_PLAN_MAX_ATHLETES,
+                  monthFromCents:
+                    tierPrices(Offer.COACH, BillingInterval.MONTH)[0] ?? 0,
+                }
+              : null,
+            migrationHelp: Boolean(
+              this.configService.get('MIGRATION_HELP_NOTIFY_EMAIL'),
+            ),
+            hosted: Boolean(this.configService.get('EMAIL_SIGNATURE')),
           },
           // Used when the invitee has no account yet
           language: athleteUser.language,
@@ -224,6 +240,10 @@ export class CoachInvitationService {
 
       return invitation;
     }
+  }
+
+  private billingEnabled() {
+    return Boolean(this.configService.get('STRIPE_SECRET_KEY'));
   }
 
   async verifyInvitationToken(token: string) {
@@ -303,10 +323,11 @@ export class CoachInvitationService {
       if (claimed.count !== 1) {
         throw new BadRequestException('Invalid or expired invitation token');
       }
-      await linkCoachAndAthlete(tx, {
-        athleteId: athlete.athleteId,
-        userId: coachUserId,
-      });
+      await linkCoachAndAthlete(
+        tx,
+        { athleteId: athlete.athleteId, userId: coachUserId },
+        'INVITED_BY_ATHLETE',
+      );
     });
     await this.reportLinked(coachUserId, athlete.athleteId);
   }
@@ -364,10 +385,11 @@ export class CoachInvitationService {
       if (claimed.count !== 1) {
         throw new BadRequestException('This invitation is no longer pending');
       }
-      await linkCoachAndAthlete(tx, {
-        athleteId: athlete.athleteId,
-        userId: coachUserId,
-      });
+      await linkCoachAndAthlete(
+        tx,
+        { athleteId: athlete.athleteId, userId: coachUserId },
+        'INVITED_BY_ATHLETE',
+      );
     });
     await this.reportLinked(coachUserId, athlete.athleteId);
   }

@@ -27,6 +27,7 @@ const EXPORTED_TABLES = [
   'agent_thread',
   'ai_credential',
   'ai_custom_instruction',
+  'ai_insight',
   'ai_model_preference',
   'ai_usage',
   'athlete',
@@ -41,11 +42,14 @@ const EXPORTED_TABLES = [
   'club_session_attendance',
   'coach_athlete',
   'coach_metric_threshold',
+  'coach_monitoring_episode',
   'coach_activity_alert_settings',
   'coach_note',
   'coach_search_request',
   'coach_notebook',
   'custom_exercise',
+  'custom_metric',
+  'custom_metric_value',
   'stored_file',
   'cycle',
   'equipment',
@@ -73,6 +77,11 @@ const EXPORTED_TABLES = [
   'world_wallet',
 ];
 const NOT_EXPORTED_TABLES = {
+  metric_batch: 'undo copies of a bulk entry, kept a day',
+  metric_batch_entry:
+    'undo copies of a bulk entry, kept a day; the values are exported as metrics',
+  coach_monitoring_check:
+    'technical: when the automatic alerts last looked at an athlete',
   garmin_personal_metric_day:
     'technical daily import progress and leases; wellness values are exported through athlete_metric',
   garmin_personal_item:

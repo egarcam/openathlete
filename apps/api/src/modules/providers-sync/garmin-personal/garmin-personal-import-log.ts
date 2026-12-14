@@ -36,6 +36,7 @@ const empty = (): GarminPersonalResult => ({
   imported: 0,
   matched: 0,
   skipped: 0,
+  filtered: 0,
   needsReview: 0,
   failed: 0,
   pending: 0,
@@ -49,7 +50,7 @@ export class GarminPersonalImportLog {
   async result(taskId: number) {
     const result = empty();
     const groups = await this.prisma.garminPersonalImportEntry.groupBy({
-      by: ['outcome', 'reason', 'resolvedAt'],
+      by: ['outcome', 'reason', 'resolvedAt', 'stage'],
       where: { taskId },
       _count: true,
     });
@@ -62,6 +63,7 @@ export class GarminPersonalImportLog {
     group: {
       outcome: string;
       reason: string | null;
+      stage: string | null;
       resolvedAt: Date | null;
       _count: number;
     },
@@ -69,7 +71,10 @@ export class GarminPersonalImportLog {
     const count = group._count;
     if (group.outcome === 'imported') result.imported += count;
     if (group.outcome === 'matched') result.matched += count;
-    if (group.outcome === 'skipped') result.skipped += count;
+    if (group.outcome === 'skipped') {
+      if (group.stage === 'filter') result.filtered += count;
+      else result.skipped += count;
+    }
     if (group.outcome === 'review') result.needsReview += count;
     if (group.outcome === 'failed') result.failed += count;
     if (!group.resolvedAt && group.reason === 'processing_pending')
@@ -179,6 +184,7 @@ export class GarminPersonalImportLog {
         'taskId',
         'outcome',
         'reason',
+        'stage',
         'resolvedAt',
         'retryable',
         'ruleVersion',

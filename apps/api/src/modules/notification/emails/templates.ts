@@ -7,6 +7,11 @@ import { buildClubInvitationEmail } from './templates/club-invitation.template';
 import { buildCoachInvitationExistingEmail } from './templates/coach-invitation-existing.template';
 import { buildCoachInvitationNewEmail } from './templates/coach-invitation-new.template';
 import { buildCoachSearchRequestEmail } from './templates/coach-search-request.template';
+import { buildCoachSignupNotificationEmail } from './templates/coach-signup-notification.template';
+import { buildMigrationHelpRequestEmail } from './templates/migration-help-request.template';
+import { buildMigrationReviewTeamEmail } from './templates/migration-review-team.template';
+import { buildMigrationReviewEmail } from './templates/migration-review.template';
+import { buildOrganisationQuoteRequestEmail } from './templates/organisation-quote-request.template';
 import { buildPasswordResetEmail } from './templates/password-reset.template';
 import { buildSignupNotificationEmail } from './templates/signup-notification.template';
 import { buildSubscriptionConfirmationEmail } from './templates/subscription-confirmation.template';
@@ -27,4 +32,9 @@ export const emailTemplates: {
   'signup-notification': buildSignupNotificationEmail,
   'club-invitation': buildClubInvitationEmail,
   'coach-search-request': buildCoachSearchRequestEmail,
+  'migration-help-request': buildMigrationHelpRequestEmail,
+  'organisation-quote-request': buildOrganisationQuoteRequestEmail,
+  'coach-signup-notification': buildCoachSignupNotificationEmail,
+  'migration-review': buildMigrationReviewEmail,
+  'migration-review-team': buildMigrationReviewTeamEmail,
 };
