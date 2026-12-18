@@ -66,6 +66,7 @@ function activityZip(
   fileType = 'activity',
   startIso = '2020-01-02T09:00:00Z',
   timer = 2,
+  elapsed = 2,
 ) {
   const sdk = process.getBuiltinModule('module').createRequire(__filename)(
     '@garmin/fitsdk',
@@ -88,7 +89,7 @@ function activityZip(
   encoder.onMesg(18, {
     startTime: start,
     timestamp: start + 2,
-    totalElapsedTime: 2,
+    totalElapsedTime: elapsed,
     totalTimerTime: timer,
     totalDistance: 6,
     totalAscent: 0,
@@ -1597,6 +1598,7 @@ describe('Garmin Personal ownership and sync (PostgreSQL + HTTP)', () => {
         'activity',
         id === '111' ? '2020-01-02T09:00:00Z' : '2020-01-03T09:00:00Z',
         id === '111' ? 8 * 86400 : 2,
+        id === '111' ? 8 * 86400 : 2,
       ),
     );
     await service.enqueue(DELETED_USER_ID, range);
@@ -1859,7 +1861,7 @@ describe('Garmin Personal ownership and sync (PostgreSQL + HTTP)', () => {
   it('permits a quarantined source to be reconsidered after a compatible parser rule version changes', async () => {
     await service.connect(DELETED_USER_ID, dto);
     client.download.mockResolvedValue(
-      activityZip('cycling', 'activity', '2020-01-02T09:00:00Z', 8 * 86400),
+      activityZip('cycling', 'activity', '2020-01-02T09:00:00Z', 8 * 86400, 8 * 86400),
     );
     await service.enqueue(DELETED_USER_ID, range);
     await service.run(queuedJob());
