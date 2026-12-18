@@ -48,7 +48,6 @@ import { RHFCheckbox } from '../hook-form/rhf-checkbox';
 import { suggestSessionName } from '../session-builder/session-name';
 import { Button } from '../ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../ui/dialog';
-import { TrainingTagsField } from '../workout/training-tags';
 import { AIModifyEventDialog } from './components/ai-modify-event-dialog';
 import { EventFormFields } from './components/event-form-fields';
 import { RepeatFields } from './components/repeat-fields';
@@ -361,7 +360,7 @@ export function CreateEventDialog({
       setValue('goalRpe', generatedEvent.goalRpe ?? null);
     }
     if (generatedEvent.type === EVENT_TYPE.TRAINING)
-      setValue('tags', generatedEvent.tags ?? []);
+      setValue('objectives', generatedEvent.objectives ?? []);
     const generatedSteps =
       generatedEvent.type === EVENT_TYPE.TRAINING &&
       'workout' in generatedEvent &&
@@ -423,8 +422,8 @@ export function CreateEventDialog({
     if (isTraining && trainingEventData && 'goalRpe' in trainingEventData) {
       setValue('goalRpe', trainingEventData.goalRpe ?? null);
     }
-    if (isTraining && trainingEventData && 'tags' in trainingEventData) {
-      setValue('tags', trainingEventData.tags);
+    if (isTraining && trainingEventData && 'objectives' in trainingEventData) {
+      setValue('objectives', trainingEventData.objectives);
     }
     // Always update workout steps for training events, even if empty
     // This ensures that AI modifications (including removal of steps) are reflected
@@ -573,7 +572,6 @@ export function CreateEventDialog({
             <div className="min-w-0 space-y-4 md:overflow-y-auto md:px-6 md:py-5">
               <SessionTitleField suggestion={nameSuggestion} />
               <SportChips />
-              <TrainingTagsField />
               <WorkoutSection
                 type={type}
                 workoutSteps={workoutSteps}

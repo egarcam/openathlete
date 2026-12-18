@@ -26,12 +26,12 @@ const session = {
 };
 
 describe('AI session objectives', () => {
-  it('passes generated tags through to the reviewable proposal', async () => {
+  it('passes generated objectives through to the reviewable proposal', async () => {
     const controller = new AIFeaturesController(
       {
         generateTrainingEvent: jest
           .fn()
-          .mockResolvedValue({ ...session, tags: ['Recovery', 'Cadence'] }),
+          .mockResolvedValue({ ...session, objectives: ['RECOVERY', 'CADENCE'] }),
       } as never,
       {} as never,
       {} as never,
@@ -42,7 +42,7 @@ describe('AI session objectives', () => {
       date: '2026-12-06',
       timeZone: 'America/Bogota',
     });
-    expect(proposal).toHaveProperty('tags', ['Recovery', 'Cadence']);
+    expect(proposal).toHaveProperty('objectives', ['RECOVERY', 'CADENCE']);
     expect(proposal.startDate).toEqual(new Date('2026-12-06T17:00:00Z'));
   });
   it('preserves omitted objectives during AI edits but allows an explicit empty selection', async () => {
@@ -50,10 +50,10 @@ describe('AI session objectives', () => {
       ...session,
       startDate: new Date('2026-12-06T17:00:00Z'),
       endDate: new Date('2026-12-06T17:10:00Z'),
-      tags: ['Recovery'],
+      objectives: ['RECOVERY'],
     } as Extract<CreateEventDto, { type: EVENT_TYPE.TRAINING }>;
     for (const [output, expected] of [
-      [undefined, ['Recovery']],
+      [undefined, ['RECOVERY']],
       [[], []],
     ] as const) {
       const controller = new AIFeaturesController(
@@ -61,14 +61,14 @@ describe('AI session objectives', () => {
         {
           modifyTrainingEvent: jest
             .fn()
-            .mockResolvedValue({ ...eventData, tags: output }),
+            .mockResolvedValue({ ...eventData, objectives: output }),
         } as never,
         {} as never,
         {} as never,
       );
       expect(
         await controller.modifyEvent(user, { prompt: 'Rename', eventData }),
-      ).toHaveProperty('tags', expected);
+      ).toHaveProperty('objectives', expected);
     }
   });
 });

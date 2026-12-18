@@ -34,6 +34,9 @@ export const SOCIAL_LINKS = SOCIAL_ACCOUNTS;
 export const DOCS_URL = 'https://docs.openathlete.org';
 export const SELF_HOSTING_DOCS_URL = `${DOCS_URL}/docs/getting-started/self-hosting`;
 export const MCP_URL = 'https://api.openathlete.org/mcp';
+/** The connector's page in Glama's MCP directory; lists that index it ask for a link from this site. */
+export const GLAMA_CONNECTOR_URL =
+  'https://glama.ai/mcp/connectors/org.openathlete/mcp';
 export const CONTACT_EMAIL = 'contact@openathlete.org';
 
 /**
@@ -82,7 +85,7 @@ export const SUPPORTER_ONCE_MONTHS = ONCE_PAYMENT_MONTHS;
 /**
  * Coaching: free up to FREE_COACHED_ATHLETES athletes, then a fixed price,
  * never per athlete. Coach covers COACH_ATHLETES athletes, Coach Pro any
- * number. Sold on the web, after a trial that needs no card.
+ * number. Sold on the web; a first plan charges nothing for its first days.
  */
 export const FREE_COACHED_ATHLETES = FREE_PLAN_MAX_ATHLETES;
 export const COACH_ATHLETES = OFFERS[Offer.COACH].maxCoachedAthletes as number;

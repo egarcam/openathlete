@@ -25,6 +25,12 @@ export const useGetMetricsQuery = (
   });
 };
 
+export const useSleepNightQuery = (athleteId?: number, date?: string) =>
+  useQuery({
+    queryKey: [metricKeys.sleepNight, athleteId, date],
+    queryFn: () => MetricAPI.getSleepNight(athleteId, date),
+  });
+
 export const useGetLatestMetricsQuery = (
   athleteId?: number,
   opt?: Omit<
@@ -38,6 +44,16 @@ export const useGetLatestMetricsQuery = (
     queryFn: () => MetricAPI.getLatestMetrics(athleteId),
   });
 };
+
+export const useHeartRateSuggestionQuery = (
+  athleteId: number | undefined,
+  enabled: boolean,
+) =>
+  useQuery({
+    queryKey: [metricKeys.heartRateSuggestion, athleteId],
+    queryFn: () => MetricAPI.heartRateSuggestion(athleteId),
+    enabled,
+  });
 
 export const useGetMetricHistoryQuery = (
   type: METRIC_TYPE,

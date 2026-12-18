@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { COMPETITION_PRIORITY, EVENT_TYPE, SPORT_TYPE } from '../../misc';
 import { trainingTagsSchema } from '../../training-tags';
 import { competitionDetailsSchema } from './competition-details.dto';
+import { trainingObjectivesSchema } from './training-objectives.dto';
 import { createWorkoutStepDtoSchema } from './workout.dto';
 
 const baseEventSchema = z.object({
@@ -17,6 +18,7 @@ export const trainingEventSchema = baseEventSchema.extend({
   sport: z.nativeEnum(SPORT_TYPE),
   description: z.string(),
   tags: trainingTagsSchema.optional(),
+  objectives: trainingObjectivesSchema,
   // Descriptions guide the AI generator, which writes this schema
   goalDistance: z.number().optional().nullable().describe('Meters'),
   goalDuration: z

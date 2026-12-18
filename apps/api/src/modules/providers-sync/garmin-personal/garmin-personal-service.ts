@@ -1068,6 +1068,8 @@ export class GarminPersonalService {
               result.pending++;
               pending = true;
             }
+            if (activities.length < 100) break;
+            if (start === 900) result.truncated = true;
           }
           if (task)
             await this.imports.record(task.id, job.version, {

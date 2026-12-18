@@ -14,7 +14,7 @@ import {
   complianceLabel,
   complianceRatioLabel,
 } from '../calendar/utils/compliance-labels';
-import { TrainingTags } from '../workout/training-tags';
+import { TrainingObjectives } from '../training-objectives';
 import { LapOptions, lapRows, stepsOnTarget } from './laps';
 
 interface P {
@@ -48,7 +48,7 @@ export function PlanBanner({ event, options }: P) {
           {m.activity_plan_title({ name: planned.name })}
         </span>
       </span>
-      <TrainingTags tags={planned.tags} />
+      <TrainingObjectives objectives={planned.objectives} />
       {isShownCompliance(compliance) && (
         <span className="flex items-center gap-2">
           <span

@@ -19,13 +19,13 @@ describe('generated training session dates', () => {
     expect(
       generatedTrainingSessionSchema.parse({
         ...session,
-        tags: ['Recovery', 'Cadence'],
+        objectives: ['RECOVERY', 'CADENCE'],
       }),
-    ).toHaveProperty('tags', ['Recovery', 'Cadence']);
+    ).toHaveProperty('objectives', ['RECOVERY', 'CADENCE']);
     expect(
       generatedTrainingSessionSchema.safeParse({
         ...session,
-        tags: ['Unknown'],
+        objectives: ['Unknown'],
       }).success,
     ).toBe(false);
   });

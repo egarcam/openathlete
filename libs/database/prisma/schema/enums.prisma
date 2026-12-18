@@ -91,6 +91,24 @@ enum EventType {
   @@map("event_type")
 }
 
+enum TrainingObjective {
+  RECOVERY
+  ENDURANCE
+  TEMPO
+  SWEET_SPOT
+  THRESHOLD
+  VO2_MAX
+  ANAEROBIC
+  SPRINT
+  STRENGTH
+  MOBILITY
+  TECHNIQUE
+  CADENCE
+  CLIMBING
+
+  @@map("training_objective")
+}
+
 enum QuestionType {
   SHORT_TEXT
   LONG_TEXT
@@ -596,6 +614,9 @@ enum ActivityProfileKind {
   DRIFT_PACE
   DRIFT_HEARTRATE
   DRIFT_POWER
+  /// SPEED and POWER of a run, on its about flat stretches only
+  FLAT_SPEED
+  FLAT_POWER
 
   @@map("activity_profile_kind")
 }
@@ -612,6 +633,9 @@ enum LifecycleEmailKind {
   PLAN_NUDGE
   /// The sync stopped without the user disconnecting it
   CONNECTION_LOST
+  /// Garmin must be connected again: the instance moved to another Garmin
+  /// app, which the connection does not follow (ref: the provider account)
+  GARMIN_RECONNECT
   /// The past month in figures
   MONTHLY_RECAP
   /// Once, to those who asked for news: becoming a Supporter
@@ -652,6 +676,9 @@ enum LifecycleEmailKind {
   /// A payment page left unpaid, to those who asked for news: the link that
   /// reopens it (ref: the month, so one a month at most)
   CHECKOUT_RECOVERY
+  /// An activity set a personal record (ref: the Monday of the week, UTC,
+  /// so one a week at most)
+  RECORD
 
   @@map("lifecycle_email_kind")
 }

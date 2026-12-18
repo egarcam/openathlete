@@ -24,6 +24,7 @@ import { ManualFitImportController } from './controllers/manual-fit-import.contr
 import { MetricController } from './controllers/metric.controller';
 import { MonitoringViewController } from './controllers/monitoring-view.controller';
 import { RecordController } from './controllers/record.controller';
+import { SleepNightController } from './controllers/sleep-night.controller';
 import { StatisticsController } from './controllers/statistics.controller';
 import { TrainingLoadController } from './controllers/training-load.controller';
 import { TrainingZoneController } from './controllers/training-zone.controller';
@@ -47,6 +48,7 @@ import { CalendarFeedService } from './services/calendar-feed.service';
 import { CoachGettingStartedService } from './services/coach-getting-started.service';
 import { CoachNoteService } from './services/coach-note.service';
 import { CoachService } from './services/coach.service';
+import { ConnectNudgeService } from './services/connect-nudge.service';
 import { CustomExerciseService } from './services/custom-exercise.service';
 import { DemoAthleteService } from './services/demo-athlete.service';
 import { EquipmentService } from './services/equipment.service';
@@ -73,8 +75,10 @@ import {
   WeatherProcessor,
 } from './services/pipeline/processors';
 import { RecordService } from './services/record.service';
+import { SleepNightService } from './services/sleep-night.service';
 import { StatisticsService } from './services/statistics.service';
 import { StrengthSessionService } from './services/strength-session.service';
+import { TrainingCheckService } from './services/training-check.service';
 import { TrainingLoadService } from './services/training-load.service';
 import { TrainingZoneService } from './services/training-zone.service';
 import { OpenMeteoWeatherProvider } from './services/weather/providers/openmeteo.provider';
@@ -109,6 +113,7 @@ import { YearReviewService } from './services/year-review.service';
     CoachNoteController,
     InjuryController,
     MetricController,
+    SleepNightController,
     TrainingZoneController,
     TrainingLoadController,
     CycleController,
@@ -128,15 +133,18 @@ import { YearReviewService } from './services/year-review.service';
     AthleteSettingsService,
     CoachService,
     CoachGettingStartedService,
+    ConnectNudgeService,
     DemoAthleteService,
     AthleteCalendarExportService,
     StatisticsService,
+    TrainingCheckService,
     YearReviewService,
     RecordService,
     EquipmentService,
     CoachNoteService,
     InjuryService,
     MetricService,
+    SleepNightService,
     TrainingZoneService,
     TrainingLoadService,
     MonitoringViewService,
@@ -213,11 +221,13 @@ import { YearReviewService } from './services/year-review.service';
     EventBatchService,
     EventSeriesService,
     MetricService,
+    SleepNightService,
     RecordService,
     TrainingZoneService,
     CustomExerciseService,
     CoachService,
     CoachNoteService,
+    EquipmentService,
     // Recorded files brought by an import from another platform
     ManualFitImportService,
   ],

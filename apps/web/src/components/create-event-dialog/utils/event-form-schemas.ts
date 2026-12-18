@@ -12,6 +12,7 @@ import {
   competitionDetailsSchema,
   httpsUrlSchema,
   trainingTagsSchema,
+  trainingObjectivesSchema,
 } from '@openathlete/shared';
 
 /** The events this dialog writes: questionnaires are placed apart */
@@ -61,6 +62,7 @@ export const trainingEventFormSchema = baseEventFormSchema.extend({
   }),
   description: z.string(),
   tags: trainingTagsSchema.optional(),
+  objectives: trainingObjectivesSchema,
   goalDistance: z.number().optional().nullable(),
   goalDuration: z.number().optional().nullable(),
   goalElevationGain: z.number().optional().nullable(),

@@ -7,7 +7,7 @@ import {
   WORKOUT_STEP_TYPE,
   WORKOUT_TARGET_TYPE,
 } from '../../misc';
-import { trainingTagsSchema } from '../../training-tags';
+import { trainingObjectivesSchema } from '../core/training-objectives.dto';
 
 /**
  * Simplified schema for AI event generation
@@ -57,7 +57,7 @@ const trainingEventSchema = baseEventSchema.extend({
   type: z.literal(EVENT_TYPE.TRAINING),
   sport: z.nativeEnum(SPORT_TYPE),
   description: z.string(),
-  tags: trainingTagsSchema.optional(),
+  objectives: trainingObjectivesSchema,
   goalDistance: z.number().optional(),
   goalDuration: z.number().optional(),
   goalElevationGain: z.number().optional(),

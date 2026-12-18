@@ -54,6 +54,10 @@ export enum Feature {
   AI_REPLY_DRAFT = 'ai-reply-draft',
   /** Notes about an athlete suggested from their exchanges */
   AI_NOTE_SUGGESTIONS = 'ai-note-suggestions',
+  /** A night's heart rate curve over the sleep stages */
+  SLEEP_NIGHTS = 'sleep-nights',
+  /** The training check: is a runner getting fitter? */
+  TRAINING_CHECK = 'training-check',
 }
 
 /** Who gets a feature once its early access is over */
@@ -234,6 +238,22 @@ export const FEATURES: Record<Feature, FeatureRule> = {
     teaser: 'locked-entry',
     serverEnforced: true,
   },
+  // The nights are stored for everyone from the first day, so the curve is
+  // there when it opens to all; get_metrics (MCP) is never locked
+  [Feature.SLEEP_NIGHTS]: {
+    perk: 'everyone',
+    earlyAccess: { since: '2026-12-18' },
+    teaser: 'locked-entry',
+    serverEnforced: true,
+  },
+  // For everyone once the early access is over. `since` is the day of the
+  // deploy: set it then
+  [Feature.TRAINING_CHECK]: {
+    perk: 'everyone',
+    earlyAccess: { since: '2026-12-18' },
+    teaser: 'hidden',
+    serverEnforced: true,
+  },
 };
 
 /** The rights featureAccess() weighs, from OfferEntitlements */
@@ -247,7 +267,10 @@ export const featureAccessReasonSchema = z.enum([
   'free',
   /** The user's rights include it */
   'perk',
-  /** Supporters only until availableToAllOn */
+  /**
+   * Supporters only until availableToAllOn. For a coach tool: a Supporter
+   * without the coach tools has it until then
+   */
   'early-access',
   /** Needs a perk the user does not have */
   'locked',
@@ -317,6 +340,17 @@ export function featureAccess(
     return { available: true, reason: 'free', availableToAllOn: null };
   }
   if (availableToAllOn) {
+    // A coach tool is the Coach plans' from its first day: whoever holds
+    // the coach tools has it, and nobody else is told of a day it opens to
+    // all, since it never does. Supporters keep it for the early access
+    if (rule.perk === 'coachTools') {
+      if (context.perks.coachTools) {
+        return { available: true, reason: 'perk', availableToAllOn: null };
+      }
+      if (!context.perks.supporterPerks) {
+        return { available: false, reason: 'locked', availableToAllOn: null };
+      }
+    }
     return {
       available: context.perks.supporterPerks,
       reason: 'early-access',

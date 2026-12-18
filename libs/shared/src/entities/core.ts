@@ -89,11 +89,11 @@ export type LinkedActivity = Pick<
   'eventId' | 'movingTime' | 'distance'
 >;
 
-export type TrainingEvent = Omit<PrismaEventTraining, 'sport' | 'tags'> &
+export type TrainingEvent = Omit<PrismaEventTraining, 'sport' | 'tags' | 'objectives'> &
   Omit<PrismaEvent, 'type' | 'sport'> & {
     type: EVENT_TYPE.TRAINING;
-    /** Main objectives of the planned session; older clients may omit them. */
     tags?: string[];
+    objectives?: PrismaEventTraining['objectives'];
     sport: SPORT_TYPE;
     relatedActivity?: LinkedActivity;
     workout?: Workout;
@@ -140,6 +140,7 @@ export type ActivityInjuryNote = Pick<
 /** The training or race an activity was linked to, as the plan it followed */
 export interface PlannedSession {
   tags?: string[];
+  objectives?: PrismaEventTraining['objectives'];
   type: EVENT_TYPE.TRAINING | EVENT_TYPE.COMPETITION;
   eventId: number;
   name: string;

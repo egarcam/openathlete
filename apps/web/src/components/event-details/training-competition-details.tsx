@@ -4,6 +4,7 @@ import {
   useUnsetRelatedActivityMutation,
 } from '@/api/event';
 import { SessionExplanation } from '@/components/ai-insight/session-explanation';
+import { TrainingObjectives } from '@/components/training-objectives';
 import { useUnits } from '@/hooks/use-units';
 import { m } from '@/paraglide/messages';
 import { getLocale } from '@/paraglide/runtime';
@@ -42,7 +43,6 @@ import { isStrengthSport } from '../strength/strength-sports';
 import { Button } from '../ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '../ui/card';
 import { WorkoutGraph, WorkoutSummary } from '../workout';
-import { TrainingTags } from '../workout/training-tags';
 import {
   activityLinkCandidates,
   isSameLocalDay,
@@ -117,12 +117,8 @@ export function TrainingCompetitionDetails({ event }: P) {
         />
       )}
       <div className="space-y-4">
-        {isTraining && (
-          <>
-            <WorkoutZwoDownload event={event} />
-            <TrainingTags tags={event.tags} />
-          </>
-        )}
+        {isTraining && <TrainingObjectives objectives={event.objectives} />}
+        {isTraining && <WorkoutZwoDownload event={event} />}
         {isTraining && <SessionExplanation eventId={event.eventId} />}
         {rideable && world.open && (
           <WorldPortal

@@ -525,6 +525,7 @@ export class EventService {
       select: {
         eventId: true,
         tags: true,
+        objectives: true,
         goalDuration: true,
         goalDistance: true,
         event: { select: { name: true } },
