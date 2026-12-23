@@ -18,6 +18,7 @@ const api = vi.hoisted(() => ({
   disconnect: vi.fn(),
   sync: vi.fn(),
   incidents: vi.fn(),
+  importHistory: vi.fn().mockResolvedValue({ tasks: [], hasMore: false }),
   metricsStatus: vi.fn(),
   syncMetrics: vi.fn(),
 }));
@@ -370,7 +371,7 @@ describe('Garmin Personal settings', () => {
     expect(api.sync).toHaveBeenCalledTimes(1);
   });
 
-  it('sends wellness only the last 28 days of a longer history import', async () => {
+  it('rejects a combined range exceeding 28 days before starting either import', async () => {
     api.status.mockResolvedValue({
       ...disconnected,
       connected: true,
@@ -407,14 +408,9 @@ describe('Garmin Personal settings', () => {
     );
     await act(async () => button('garmin_personal_sync').click());
     await render();
-    expect(api.sync).toHaveBeenCalledWith(
-      { startDate: '2020-01-01', endDate: '2020-03-01' },
-      expect.anything(),
-    );
-    expect(api.syncMetrics).toHaveBeenCalledWith(
-      { startDate: '2020-02-03', endDate: '2020-03-01' },
-      expect.anything(),
-    );
+    expect(api.sync).not.toHaveBeenCalled();
+    expect(api.syncMetrics).not.toHaveBeenCalled();
+    expect(toast.error).toHaveBeenCalledWith('garmin_personal_metrics_date_invalid');
   });
   it('shows daily wellness tasks and locks controls while they are running', async () => {
     api.status.mockResolvedValue({

@@ -147,3 +147,4 @@ model GarminPersonalImportIncident {
   @@unique([connectionId, externalId])
   @@index([connectionId, lastSeenAt, id], map: "gp_import_incident_connection_seen_idx")
   @@map("garmin_personal_import_incident")
+}

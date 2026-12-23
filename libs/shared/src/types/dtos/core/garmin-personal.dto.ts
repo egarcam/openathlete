@@ -288,3 +288,4 @@ export const garminPersonalIncidentsSchema = z.object({
 });
 export type GarminPersonalIncidents = z.infer<
   typeof garminPersonalIncidentsSchema
+>;

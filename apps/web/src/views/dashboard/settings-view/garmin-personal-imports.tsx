@@ -27,8 +27,8 @@ export function GarminPersonalImports({
       timeZone: user?.timeZone ?? undefined,
     }).format(new Date(value));
   return (
-    <section className="space-y-3" aria-label={m.garmin_import_archived_history()}>
-      <h3 className="font-medium">{m.garmin_import_archived_history()}</h3>
+    <details className="space-y-3" aria-label={m.garmin_import_archived_history()}>
+      <summary className="cursor-pointer font-medium">{m.garmin_import_archived_history()}</summary>
       {history.isPending ? (
         <p>{m.garmin_personal_loading()}</p>
       ) : history.isError ? (
@@ -132,6 +132,6 @@ export function GarminPersonalImports({
           )}
         </>
       )}
-    </section>
+    </details>
   );
 }

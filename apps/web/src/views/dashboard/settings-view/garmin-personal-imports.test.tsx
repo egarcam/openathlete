@@ -83,11 +83,11 @@ describe('durable Garmin import history', () => {
     cache.clear();
     element.remove();
   });
-  const render = async (connected = true) => {
+  const render = async () => {
     await act(async () =>
       root.render(
         <QueryClientProvider client={cache}>
-          <GarminPersonalImports userId={1} connected={connected} />
+          <GarminPersonalImports userId={1} />
         </QueryClientProvider>,
       ),
     );
@@ -95,14 +95,11 @@ describe('durable Garmin import history', () => {
       await new Promise((r) => setTimeout(r, 30));
     });
   };
-  it('shows provider, range and window progress and cancels the selected import', async () => {
+  it('shows provider, range and window progress as archived history', async () => {
     await render();
     expect(element.textContent).toContain('Garmin · 2020-01-01');
     expect(element.textContent).toContain('garmin_import_progress');
-    const button = element.querySelector('button')!;
-    expect(button.textContent).toBe('garmin_import_cancel');
-    await act(async () => button.click());
-    expect(api.cancelImport.mock.calls[0][0]).toBe(42);
+    expect(element.querySelector('button')).toBeNull();
   });
   it('shows a provider wait in the user timezone and does not offer immediate resume', async () => {
     const t = task();
@@ -140,15 +137,12 @@ describe('durable Garmin import history', () => {
     expect(element.querySelector('script')).toBeNull();
     expect(element.textContent).not.toContain('garmin_import_resume');
   });
-  it('resumes only unfinished work and disables resume when credentials are disconnected', async () => {
+  it('shows failed archived imports without a resume action', async () => {
     const t = task();
     t.status = 'failed';
     api.importHistory.mockResolvedValue({ tasks: [t], hasMore: false });
-    await render(false);
-    expect(element.querySelector('button')!.disabled).toBe(true);
-    await render(true);
-    await act(async () => element.querySelector('button')!.click());
-    expect(api.resumeImport.mock.calls[0][0]).toBe(42);
+    await render();
+    expect(element.querySelector('button')).toBeNull();
   });
   it('keeps completed work closed and only offers partial retries for eligible unresolved incidents', () => {
     const t = task();
