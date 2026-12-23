@@ -81,6 +81,7 @@ describe('Garmin Personal settings', () => {
     state.userId = 1;
     api.status.mockResolvedValue(disconnected);
     api.incidents.mockResolvedValue({ incidents: [], total: 0, pageSize: 25 });
+    api.importHistory.mockResolvedValue({ tasks: [], hasMore: false });
     cache = new QueryClient({
       defaultOptions: {
         queries: { retry: false },
