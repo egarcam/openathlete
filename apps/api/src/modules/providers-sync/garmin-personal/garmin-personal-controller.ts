@@ -147,7 +147,8 @@ export class GarminPersonalController {
   @Throttle(RATE_LIMITS.providerSync)
   @ApiResponse({
     status: 202,
-    description: 'Import request accepted; returns { queued: boolean }',
+    description:
+      'Returns { queued: true } for new work, or { queued: false } if an activity import is already active',
   })
   @ApiResponse({
     status: 400,
