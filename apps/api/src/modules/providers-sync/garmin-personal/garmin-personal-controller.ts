@@ -8,8 +8,6 @@ import {
   Get,
   HttpCode,
   Injectable,
-  Param,
-  ParseIntPipe,
   Patch,
   Post,
   ServiceUnavailableException,
@@ -141,34 +139,6 @@ export class GarminPersonalController {
   })
   importHistory(@JwtUser() user: AuthUser) {
     return this.service.importHistory(user.userId);
-  }
-
-  @Post('imports/:id/resume')
-  @RequiresGarminPersonal()
-  @HttpCode(202)
-  @Throttle(RATE_LIMITS.providerSync)
-  @ApiOperation({
-    summary:
-      'Resume unfinished windows and eligible incidents without duplicating activities',
-  })
-  resumeImport(
-    @JwtUser() user: AuthUser,
-    @Param('id', ParseIntPipe) id: number,
-  ) {
-    return this.service.resumeImport(user.userId, id);
-  }
-
-  @Post('imports/:id/cancel')
-  @HttpCode(200)
-  @ApiOperation({
-    summary:
-      'Cancel an activity import, retaining credentials and imported activities',
-  })
-  cancelImport(
-    @JwtUser() user: AuthUser,
-    @Param('id', ParseIntPipe) id: number,
-  ) {
-    return this.service.cancelImport(user.userId, id);
   }
 
   @Post('sync')

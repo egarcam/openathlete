@@ -1,5 +1,6 @@
 import type { AgentSpec } from 'src/modules/ai';
 
+import { TRAINING_OBJECTIVES_INSTRUCTIONS } from './training-objectives.prompt';
 import { WORKOUT_DURATIONS_INSTRUCTIONS } from './workout-durations.prompt';
 
 export const eventGenerationAgent: AgentSpec = {
@@ -72,11 +73,8 @@ REPEAT BLOCKS:
 
 ${WORKOUT_DURATIONS_INSTRUCTIONS}
 
-SESSION OBJECTIVES:
-- Return objectives with one to four main objectives from the schema vocabulary (or [] if unknown).
-- Classify the entire session, not each block. A recovery session with warm-up/cool-down is RECOVERY only.
-- Preserve a coach's existing objectives unless their request changes the session objective.
-- Objectives describe intended training focus, not a measured or guaranteed physiological effect.
+${TRAINING_OBJECTIVES_INSTRUCTIONS}
+- Use an empty objectives array when the session purpose cannot be determined.
 
 WORKOUT TARGETS:
 - Each workout step can have targets to specify intensity/pace/power/heartrate/etc.

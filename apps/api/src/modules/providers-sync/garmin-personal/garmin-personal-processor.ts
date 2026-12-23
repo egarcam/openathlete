@@ -15,8 +15,12 @@ import {
 } from './garmin-personal-metrics-service';
 import {
   GarminPersonalService,
+  MAX_ACTIVITY_RATE_LIMIT_RETRIES,
+  PERSONAL_ACTIVITY_RETRY_DELAY_MS,
   PERSONAL_QUEUE,
+  PersonalActivityLeaseBusy,
   PersonalJob,
+  activityRateLimitDelay,
 } from './garmin-personal-service';
 
 @Processor(PERSONAL_QUEUE, { concurrency: 2 })
@@ -34,30 +38,28 @@ export class GarminPersonalProcessor extends WorkerHost {
           job.data as PersonalMetricsJob,
           job.attemptsMade + 1 >= (job.opts.attempts ?? 1),
         );
-      const data = job.data as PersonalJob;
-      if (!data.taskId) return await this.personal.run(data);
-      const backoff = job.opts.backoff;
-      const delay =
-        typeof backoff === 'number' ? backoff : (backoff?.delay ?? 60000);
-      return await this.personal.run(
-        data,
-        job.attemptsMade + 1 >= (job.opts.attempts ?? 1),
-        typeof backoff === 'object' && backoff.type === 'exponential'
-          ? delay * 2 ** job.attemptsMade
-          : delay,
-      );
+      return await this.personal.run(job.data as PersonalJob, {
+        finalAttempt: job.attemptsMade + 1 >= (job.opts.attempts ?? 1),
+        retryDelayMs: PERSONAL_ACTIVITY_RETRY_DELAY_MS * 2 ** job.attemptsMade,
+      });
     } catch (error) {
+      if (error instanceof PersonalActivityLeaseBusy) {
+        await job.moveToDelayed(
+          Math.max(error.retryAt, Date.now() + 1000),
+          token,
+        );
+        throw new DelayedError();
+      }
       if (
+        job.name === PERSONAL_METRICS_JOB &&
         error instanceof GarminPersonalError &&
         error.code === 'rate_limited'
       ) {
-        if (job.name === PERSONAL_METRICS_JOB) {
-          const data = job.data as PersonalMetricsJob;
-          const retries = data.rateLimitRetries ?? 0;
-          if (retries >= MAX_METRICS_RATE_LIMIT_RETRIES)
-            throw new UnrecoverableError('rate_limited');
-          await job.updateData({ ...data, rateLimitRetries: retries + 1 });
-        }
+        const data = job.data as PersonalMetricsJob;
+        const retries = data.rateLimitRetries ?? 0;
+        if (retries >= MAX_METRICS_RATE_LIMIT_RETRIES)
+          throw new UnrecoverableError('rate_limited');
+        await job.updateData({ ...data, rateLimitRetries: retries + 1 });
         await job.moveToDelayed(
           Date.now() + (error.retryAfterMs ?? 60000),
           token,
@@ -65,10 +67,24 @@ export class GarminPersonalProcessor extends WorkerHost {
         throw new DelayedError();
       }
       if (
+        job.name !== PERSONAL_METRICS_JOB &&
         error instanceof GarminPersonalError &&
-        ['key_required', 'cancelled', 'access_denied', 'not_found'].includes(
-          error.code,
-        )
+        error.code === 'rate_limited'
+      ) {
+        const data = job.data as PersonalJob;
+        const retries = data.rateLimitRetries ?? 0;
+        if (retries >= MAX_ACTIVITY_RATE_LIMIT_RETRIES)
+          throw new UnrecoverableError('rate_limited');
+        await job.updateData({ ...data, rateLimitRetries: retries + 1 });
+        await job.moveToDelayed(
+          Date.now() + activityRateLimitDelay(error.retryAfterMs),
+          token,
+        );
+        throw new DelayedError();
+      }
+      if (
+        error instanceof GarminPersonalError &&
+        ['key_required', 'cancelled'].includes(error.code)
       )
         throw new UnrecoverableError(error.code);
       throw error;
@@ -83,11 +99,6 @@ export class GarminPersonalScheduler {
     private readonly personal: GarminPersonalService,
     private readonly metrics: GarminPersonalMetricsService,
   ) {}
-  @Cron('* * * * *')
-  async recover() {
-    await this.personal.recoverImports();
-  }
-
   @Cron('17 * * * *', { timeZone: 'UTC' })
   async sync() {
     // Activities of the last week only: what this sync creates notifies the

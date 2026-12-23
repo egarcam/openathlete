@@ -489,7 +489,6 @@ function PersonalConnection({
         )}
         <GarminPersonalImports
           userId={userId}
-          connected={value?.connected === true}
         />
       </SettingsPanel>
     </SettingsSection>

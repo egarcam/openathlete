@@ -8,6 +8,7 @@ import { useGetMeQuery } from '@/api/user';
 import { m } from '@/paraglide/messages';
 import { isCapacitor } from '@/utils/capacitor';
 import { downloadFile } from '@/utils/csv';
+import { shareFile } from '@/utils/share-file';
 import {
   WorkoutZwoError,
   canExportWorkoutZwo,
@@ -15,8 +16,9 @@ import {
   workoutZwo,
   workoutZwoFileName,
 } from '@/utils/workout-zwo';
-import { Download } from 'lucide-react';
+import { Download, Share2 } from 'lucide-react';
 import { useId, useMemo, useState } from 'react';
+import { toast } from 'sonner';
 
 import type { Event } from '@openathlete/shared';
 
@@ -33,8 +35,13 @@ export function WorkoutZwoDownload({ event }: { event: Event }) {
   const [open, setOpen] = useState(false);
   const limitMessageId = useId();
   const tooLarge = exceedsWorkoutZwoLimits(event);
-  const [ramps, setRamps] = useState(true);
-  const eligible = canExportWorkoutZwo(event) && !isCapacitor();
+  const [exporting, setExporting] = useState(false);
+  const native = isCapacitor();
+  const Icon = native ? Share2 : Download;
+  const label = native
+    ? m.share_file_format({ format: 'ZWO' })
+    : m.workout_zwo_download();
+  const eligible = canExportWorkoutZwo(event);
   const lookup = eligible && open && !tooLarge;
   const { data: me, isPending: userPending } = useGetMeQuery({
     enabled: lookup,
@@ -73,14 +80,36 @@ export function WorkoutZwoDownload({ event }: { event: Event }) {
   const preview = useMemo(() => {
     if (!eligible) return {};
     try {
-      return { result: workoutZwo(event, { ftp, ramps, zones }) };
+      return { result: workoutZwo(event, { ftp, zones }) };
     } catch (error) {
       return {
         error: error instanceof WorkoutZwoError ? error.reason : 'unsupported',
       };
     }
-  }, [event, eligible, ftp, ramps, zones]);
+  }, [event, eligible, ftp, zones]);
   if (!eligible) return null;
+
+  const exportWorkout = async () => {
+    if (!preview.result || loading || exporting) return;
+    setExporting(true);
+    try {
+      const name = workoutZwoFileName(event, timeZone);
+      const blob = new Blob([preview.result.xml], {
+        type: 'application/xml;charset=utf-8',
+      });
+      if (native) {
+        await shareFile(new File([blob], name, { type: blob.type }), {
+          title: name,
+        });
+      } else {
+        downloadFile(name, blob);
+      }
+    } catch {
+      toast.error(m.file_export_failed());
+    } finally {
+      setExporting(false);
+    }
+  };
 
   return (
     <>
@@ -92,8 +121,8 @@ export function WorkoutZwoDownload({ event }: { event: Event }) {
         aria-describedby={tooLarge ? limitMessageId : undefined}
         data-workout-zwo-open
       >
-        <Download className="size-4" />
-        {m.workout_zwo_download()}
+        <Icon className="size-4" />
+        {label}
       </Button>
       {tooLarge && (
         <p
@@ -110,14 +139,6 @@ export function WorkoutZwoDownload({ event }: { event: Event }) {
             <DialogTitle>{m.workout_zwo_title()}</DialogTitle>
             <DialogDescription>{m.workout_zwo_ftp_notice()}</DialogDescription>
           </DialogHeader>
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={ramps}
-              onChange={(e) => setRamps(e.target.checked)}
-            />
-            {m.workout_zwo_ramps()}
-          </label>
           <p className="text-sm text-muted-foreground">
             {m.workout_zwo_ranges()}
           </p>
@@ -143,20 +164,13 @@ export function WorkoutZwoDownload({ event }: { event: Event }) {
           )}
           <Button
             type="button"
-            disabled={loading || !preview.result}
+            disabled={loading || exporting || !preview.result}
+            aria-busy={exporting}
             data-workout-zwo-download
-            onClick={() => {
-              if (preview.result && !loading)
-                downloadFile(
-                  workoutZwoFileName(event, timeZone),
-                  new Blob([preview.result.xml], {
-                    type: 'application/xml;charset=utf-8',
-                  }),
-                );
-            }}
+            onClick={exportWorkout}
           >
-            <Download className="size-4" />
-            {m.workout_zwo_download()}
+            <Icon className="size-4" />
+            {exporting ? m.loading() : label}
           </Button>
         </DialogContent>
       </Dialog>
